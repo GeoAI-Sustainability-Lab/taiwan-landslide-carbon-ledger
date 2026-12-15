@@ -51,31 +51,41 @@ OUT['persistence_2009'] = {'n': int(len(e9)), 'share': {str(y): float(M9[:, i].m
                            'bare_to_not': [float((M9[:, i] & ~M9[:, i + 1]).sum() / M9[:, i].sum()) for i in range(7)], 'not_to_bare': [float((~M9[:, i] & M9[:, i + 1]).sum() / (~M9[:, i]).sum()) for i in range(7)],
                            'slope_pp_per_yr': float(np.polyfit(YRS, 100 * M9.mean(0), 1)[0])}
 OUT['ref_mapped_share'] = {str(y): float((A[A.is_ref][f's{y}'] >= 0.5).mean()) for y in YRS}
-# CHM by official state in the image year
-rows = []
-cs = L[(L.a >= 0.8) & L.chm.notna() & L.tg.notna() & (L.tcb >= 3)]
+# CHM by official state in the image year: three classes of the mapped fraction of the cell (>= 0.5 mapped as landslide, 0.1-0.5,
+# < 0.1 not mapped), by image year and pooled over the three image years (the pooled rows are the sums of the yearly rows)
+cs = L[(L.a >= 0.8) & L.chm.notna() & L.tg.notna() & (L.tcb >= 3)]; rows = []; parts = {'mapped as landslide': [], '0.1-0.5': [], 'not mapped': []}
+def cstat(d, lab, y):
+    return {'year': y, 'state': lab, 'n': int(len(d)), 'chm_mean': d.chm.mean(), 'chm_median': d.chm.median(), 'x_mean': d.xr.mean(), 'share_lt2m': (d.chm < 2).mean(), 'age': (d.t_chm - d.t_last).mean()}
 for y in (2017, 2018, 2019):
-    d = cs[(cs.t_chm >= y) & (cs.t_chm < y + 1) & (cs.t_last_after < y)]
-    for lab, sel in [('mapped as landslide', d[f's{y}'] >= 0.5), ('not mapped', d[f's{y}'] < 0.1)]:
-        rows.append({'year': y, 'state': lab, 'n': int(sel.sum()), 'chm_mean': d[sel].chm.mean(), 'chm_median': d[sel].chm.median(), 'x_mean': d[sel].xr.mean(), 'share_lt2m': (d[sel].chm < 2).mean(), 'age': (d[sel].t_chm - d[sel].t_last).mean()})
+    d = cs[(cs.t_chm >= y) & (cs.t_chm < y + 1) & (cs.t_last_after < y)]; s = d[f's{y}']
+    for lab, sel in [('mapped as landslide', s >= 0.5), ('0.1-0.5', (s >= 0.1) & (s < 0.5)), ('not mapped', s < 0.1)]:
+        rows.append(cstat(d[sel], lab, y)); parts[lab].append(d[sel])
+for lab in parts: rows.append(cstat(pd.concat(parts[lab]), lab, '2017-2019'))
 pd.DataFrame(rows).to_csv(D + '/chm_by_official_state.csv', index=False)
-d = cs[(cs.t_chm >= 2017) & (cs.t_chm < 2020) & (cs.t_last_after < 2017)]; d = d.assign(st=np.select([sum((d.iy == y) * (d[f's{y}'] >= 0.5) for y in (2017, 2018, 2019)) > 0, sum((d.iy == y) * (d[f's{y}'] < 0.1) for y in (2017, 2018, 2019)) > 0], ['bare', 'not'], 'mixed'))
-OUT['chm_by_state_pooled'] = {k: {'n': int(len(v)), 'chm': float(v.chm.mean()), 'lt2': float((v.chm < 2).mean()), 'x': float(v.xr.mean())} for k, v in d.groupby('st')}
-# agreement of the event catalogue with the annual maps (single-failure interior cells first catalogued 2017-2024)
+OUT['chm_by_state_pooled'] = {r['state']: {'n': r['n'], 'chm': float(r['chm_mean']), 'lt2': float(r['share_lt2m']), 'x': float(r['x_mean'])} for r in rows if r['year'] == '2017-2019'}
+# agreement of the event catalogue with the annual maps (single-failure interior cells first catalogued 2017-2024): share of the
+# cells mapped as landslide in the map of the previous, the same and the next year; "same or next" is counted cell by cell (a cell
+# counts when either map shows it), so it needs both maps and is pooled over 2017-2023; cells first catalogued in 2024 have no next-year map
 rows = []
 for y0 in range(2017, 2025):
     d = I1[I1['first'] == y0]; r = {'first': y0, 'n': len(d)}
-    for kk in (-1, 0, 1):
-        y = y0 + kk; r[f'map{kk:+d}'] = (d[f's{y}'] >= 0.5).mean() if 2017 <= y <= 2024 else np.nan
+    m = {kk: (d[f's{y0 + kk}'] >= 0.5) if 2017 <= y0 + kk <= 2024 else None for kk in (-1, 0, 1)}
+    for kk in (-1, 0, 1): r[f'map{kk:+d}'] = float(m[kk].mean()) if m[kk] is not None else np.nan
+    r['same_or_next'] = float((m[0] | m[1]).mean()) if m[1] is not None else np.nan
+    r['n_prev'] = int(m[-1].sum()) if m[-1] is not None else -1; r['n_same'] = int(m[0].sum()); r['n_next'] = int(m[1].sum()) if m[1] is not None else -1
+    r['n_same_or_next'] = int((m[0] | m[1]).sum()) if m[1] is not None else -1
     rows.append(r)
-ag = pd.DataFrame(rows); ag['same_or_next'] = ag[['map+0', 'map+1']].max(axis=1); ag.to_csv(D + '/catalogue_vs_annual_map.csv', index=False)
-OUT['agreement_weighted'] = float(np.average(ag.same_or_next, weights=ag.n)); OUT['mapped_before_weighted'] = float(np.average(ag['map-1'].fillna(0)[1:], weights=ag.n[1:]))
+ag = pd.DataFrame(rows); ag.to_csv(D + '/catalogue_vs_annual_map.csv', index=False)
+c = ag[ag['first'] <= 2023]; c24 = ag[ag['first'] == 2024].iloc[0]; c18 = ag[ag['first'] >= 2018]
+OUT['catalogue_vs_annual_map'] = {'n_2017_2023': int(c.n.sum()), 'same_or_next_2017_2023': float(c.n_same_or_next.sum() / c.n.sum()), 'same_2017_2023': float(c.n_same.sum() / c.n.sum()),
+                                  'next_2017_2023': float(c.n_next.sum() / c.n.sum()), 'n_2024': int(c24.n), 'same_2024': float(c24['map+0']), 'mapped_before_2018_2024': float(c18.n_prev.sum() / c18.n.sum())}
 # GFC loss-year timing on single-event cores
 c1 = L[(L.a >= 0.8) & (L.nyears == 1) & (L.tc2000 >= 50)]; dd = (2000 + c1.lossyear.where(c1.lossyear > 0)) - c1['first']
 OUT['gfc'] = {'n': int(len(c1)), 'flagged': float(c1.lossyear.gt(0).mean()), 'same_year_given_flag': float((dd == 0).sum() / dd.notna().sum()), 'within1_given_flag': float(dd.between(-1, 1).sum() / dd.notna().sum()), 'ref_flagged': float((A[A.is_ref & (A.tc2000 >= 50)].lossyear > 0).mean())}
 # --- GEDI L4A checks
 G = pd.read_parquet(D + '/gedi_l4a_joined.parquet'); G['tg'] = G.type.map(TG); G['sb'] = np.digitize(G.slope.fillna(0), [10, 20, 30, 40])
-Rg = G[G.tg.notna() & ~G.ls5 & G.chm.notna()]; bl = Rg[Rg.tg == 'BL'].assign(hb=pd.cut(Rg[Rg.tg == 'BL'].chm, [0, 2, 4, 6, 8, 10, 12, 15, 18, 22, 30]))
+Rg = G[G.tg.notna() & ~G.ls5 & G.chm.notna()]; HB = [0, 2, 4, 6, 8, 10, 12, 15, 18, 22, 30]; HL = ['[0, 2]'] + [f'({a}, {b}]' for a, b in zip(HB[1:-1], HB[2:])]      # lowest bin closed at zero: footprints with a canopy height of exactly 0 m are included
+bl = Rg[Rg.tg == 'BL'].assign(hb=pd.cut(Rg[Rg.tg == 'BL'].chm, HB, include_lowest=True, labels=HL))
 gt = bl.groupby(['hb', 'sb'], observed=True).agg(agbd=('agbd', 'mean'), h=('chm', 'mean'), n=('agbd', 'size')).reset_index(); gt['hb'] = gt.hb.astype(str); gt.to_csv(D + '/gedi_agbd_by_height_slope_BL.csv', index=False)
 g0 = bl[bl.sb == 0]; lin = np.polyfit(g0.chm, g0.agbd, 1); bm = g0.groupby('hb', observed=True).agg(h=('chm', 'mean'), a=('agbd', 'mean')); lb = np.polyfit(bm.h, bm.a, 1)
 Sg = G[(G.a >= 0.8) & (G.a3 >= 0.5) & G.chm.notna()]; pg = Sg[(Sg.n_before > 0) & (Sg.n_amb == 0) & (Sg.n_after.fillna(0) == 0)].copy(); pg['age'] = pg.t - pg.t_last; pg['s3'] = np.digitize(pg.slope.fillna(0), [20, 30])
@@ -97,5 +107,5 @@ v1 = json.load(open('v1/ledger_summary.json')); OUT['hv'] = v1.get('hv'); OUT['v
 json.dump(OUT, open(D + '/support_stats.json', 'w'), indent=1)
 pd.set_option('display.width', 250)
 print(json.dumps(OUT['recovery_stats'], indent=0)[:2200]); print(pd.read_csv(D + '/size_gradient.csv').round(4).to_string(index=False)); print(per.round(3).to_string(index=False)); print(pt.round(3).to_string(index=False))
-print({k: v for k, v in OUT.items() if k in ('persistence_2009', 'chm_by_state_pooled', 'agreement_weighted', 'mapped_before_weighted', 'gfc', 'gedi', 'catalogue', 'agb_dm_2009_Tg', 'carbon_2009_TgC', 'volume_equiv_2009_Mm3', 'lt2m_8_12_all', 't_chm_median')})
+print({k: v for k, v in OUT.items() if k in ('persistence_2009', 'chm_by_state_pooled', 'catalogue_vs_annual_map', 'gfc', 'gedi', 'catalogue', 'agb_dm_2009_Tg', 'carbon_2009_TgC', 'volume_equiv_2009_Mm3', 'lt2m_8_12_all', 't_chm_median')})
 print(ag.round(3).to_string(index=False)); print(pd.read_csv(D + '/chm_by_official_state.csv').round(2).to_string(index=False))

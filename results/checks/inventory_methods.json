@@ -1,0 +1,141 @@
+{
+ "years": [
+  2004,
+  2025
+ ],
+ "loss_total": 14.72336463843725,
+ "gain_total": 3.9693771295313134,
+ "sample_sd": {
+  "background_level": 0.14584791479757542,
+  "sd": 0.12150443754809892,
+  "margin": 0.24300887509619784,
+  "threshold": 0.38885678989377326,
+  "years_in_background_series": 17,
+  "removed_by_round": [
+   [
+    2009
+   ],
+   [
+    2007,
+    2024
+   ],
+   [
+    2016
+   ],
+   [
+    2006
+   ]
+  ],
+  "natural_disturbance_years": [
+   2006,
+   2007,
+   2009,
+   2016,
+   2024
+  ],
+  "loss_in_those_years": 12.24395008687847,
+  "amount_above_background": 11.514710512890593,
+  "share_of_total_loss": 0.782070592942455,
+  "remaining_component": 3.2086541255466567,
+  "by_year": {
+   "2006": {
+    "loss": 0.436113358049958,
+    "above_background": 0.29026544325238257
+   },
+   "2007": {
+    "loss": 1.695808122857749,
+    "above_background": 1.5499602080601735
+   },
+   "2009": {
+    "loss": 8.274305424844334,
+    "above_background": 8.128457510046758
+   },
+   "2016": {
+    "loss": 0.5822718048575819,
+    "above_background": 0.4364238900600065
+   },
+   "2024": {
+    "loss": 1.2554513762688484,
+    "above_background": 1.109603461471273
+   }
+  }
+ },
+ "population_sd": {
+  "background_level": 0.14584791479757542,
+  "sd": 0.11787661882166503,
+  "margin": 0.23575323764333006,
+  "threshold": 0.3816011524409055,
+  "years_in_background_series": 17,
+  "removed_by_round": [
+   [
+    2009
+   ],
+   [
+    2007,
+    2024
+   ],
+   [
+    2016
+   ],
+   [
+    2006
+   ]
+  ],
+  "natural_disturbance_years": [
+   2006,
+   2007,
+   2009,
+   2016,
+   2024
+  ],
+  "loss_in_those_years": 12.24395008687847,
+  "amount_above_background": 11.514710512890593,
+  "share_of_total_loss": 0.782070592942455,
+  "remaining_component": 3.2086541255466567,
+  "by_year": {
+   "2006": {
+    "loss": 0.436113358049958,
+    "above_background": 0.29026544325238257
+   },
+   "2007": {
+    "loss": 1.695808122857749,
+    "above_background": 1.5499602080601735
+   },
+   "2009": {
+    "loss": 8.274305424844334,
+    "above_background": 8.128457510046758
+   },
+   "2016": {
+    "loss": 0.5822718048575819,
+    "above_background": 0.4364238900600065
+   },
+   "2024": {
+    "loss": 1.2554513762688484,
+    "above_background": 1.109603461471273
+   }
+  }
+ },
+ "linear_recovery": {
+  "X_years": 20,
+  "removals_to_end_all_losses": 10.308614246967052,
+  "ledger_reaccumulation": 3.9693771295313134,
+  "ratio_to_ledger": 2.5970357339626853,
+  "cohort_2009": {
+   "loss": 8.114661207939951,
+   "ledger_gain": 2.1804402717322335,
+   "ledger_share": 0.2687037962347385,
+   "linear_share_X20": 0.8,
+   "linear_gain_X20": 6.491728966351961
+  },
+  "X_matching_ledger": 52.02447327964026,
+  "check_at_X": 3.9693771295313134,
+  "X_matching_cohort_2009": 59.54512077686639
+ },
+ "stand_average": {
+  "loss_full_stand_stock": 21.597653115963038,
+  "loss_2009_full_stand_stock": 12.216726437555936,
+  "ratio_to_central": 1.4668965719683096,
+  "inventory_disturbance_2004_2024": 3.0424,
+  "ledger_loss_2004_2024": 14.352351252952538
+ }
+}

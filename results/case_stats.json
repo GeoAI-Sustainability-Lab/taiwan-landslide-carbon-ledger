@@ -129,7 +129,8 @@
   "large_share_catalogued_before_2009": 0.0,
   "large_recat_2016_2025": 0.16087844739530133,
   "large_recat_2024_2025": 0.14606741573033707,
-  "small_recat_2016_2025": 0.0
+  "small_recat_2016_2025": 0.0,
+  "other_2009_mask_cells": 6181
  },
  "B": {
   "lon": 121.65353028256554,

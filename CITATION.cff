@@ -10,6 +10,9 @@ identifiers:
     value: 10.5281/zenodo.24350619
     description: "All versions (concept DOI; resolves to the latest version)"
   - type: doi
+    value: 10.5281/zenodo.25247550
+    description: "Version 1.1.0"
+  - type: doi
     value: 10.5281/zenodo.24350620
     description: "Version 1.0.0"
 repository-code: "https://github.com/GeoAI-Sustainability-Lab/taiwan-landslide-carbon-ledger"

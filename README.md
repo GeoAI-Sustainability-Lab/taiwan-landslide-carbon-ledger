@@ -1,13 +1,14 @@
 # Living-biomass carbon lost to and re-accumulated after landslides in Taiwan, 2004–2025
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24350620.svg)](https://doi.org/10.5281/zenodo.24350620)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24350619.svg)](https://doi.org/10.5281/zenodo.24350619)
 
 Code, derived tables and figures for a national annual ledger of forest living-biomass carbon removed by catalogued landslides
 in Taiwan and re-accumulated on the scars, 2004–2025, and for its comparison with the disturbance-loss term of the national
 greenhouse gas inventory. The ledger follows the gain–loss method of the IPCC guidelines on a 30 m grid: the event-based
-landslide catalogue gives the activity data; the stand stock of the fourth national forest inventory, scaled by the measured
-pre-failure canopy stature of the failing cells, gives the stock removed; and canopy-height recovery measured on dated
-canopy-height imagery gives the re-accumulation. Three independent data sets check the three key steps.
+landslide catalogue gives the activity data; the stand stock of the fourth national forest inventory, scaled by the pre-failure
+relative biomass of the failing cells (estimated from image-dated canopy heights of the CHMv2 product), gives the stock lost; and
+the recovery of canopy height on the scars, estimated from the same product, gives the re-accumulation. Three independent data
+sets check the three key steps.
 
 ## Main results
 
@@ -24,6 +25,7 @@ All values in Mt CO<sub>2</sub>; intervals are 95% block-bootstrap intervals (30
 | Recovery rate of relative canopy height (% yr<sup>−1</sup>): broadleaf, conifer, mixed, bamboo | 0.78, 0.92, 1.15, 4.06 |
 | Disturbance loss in the national inventory 2004–2024 | 3.04; ledger loss over the same years 14.35 |
 | Twelve alternative settings | loss 11.7–22.8; re-accumulation 0.7–5.2 |
+| Loss in the five years above the natural-disturbance threshold (2006, 2007, 2009, 2016, 2024), counted above the background level; statistics of the example in the 2019 Refinement to the IPCC Guidelines (`results/checks/inventory_methods.json`) | 11.5, 78% of the total |
 
 ## Repository layout
 
@@ -32,8 +34,9 @@ All values in Mt CO<sub>2</sub>; intervals are 95% block-bootstrap intervals (30
 | `src/` | Analysis pipeline, numbered in run order (table below); `src/config.py` holds the input and working locations |
 | `src/prep/` | Preparation of inputs: rasterisation of the fourth-inventory forest-type and stand-volume maps, GEDI L4A download through SlideRule, download and compilation of the third-inventory photo points |
 | `src/cases/` | Image chips (Planetary Computer STAC), canopy-height windows and the NDVI series of the two case sites |
-| `results/` | Derived tables and statistics written by the pipeline (CSV, JSON, bootstrap replicates `bootstrap.npz`) |
-| `figures/` | Figures 1–8 and S1–S4 (PNG, 300 dpi, and PDF); Figure 2 is a schematic, all other panels are computed from `results/` |
+| `src/checks/` | Checks behind individual statements of the paper: repeat failures on the 6 m sub-grid, supporting quantities, and the comparison with the natural-disturbance statistics of the IPCC guidance |
+| `results/` | Derived tables and statistics written by the pipeline (CSV, JSON, bootstrap replicates `bootstrap.npz`); `results/cases/` holds the NDVI series of the Laonong case site and `results/checks/` the output of `src/checks/` |
+| `figures/` | Figures 1–8 and S1–S4 (PNG, 300 dpi, and PDF) with the layout checks written by `src/figcheck.py` (`layout_check_*.json`); Figure 2 is a schematic, all other panels are computed from `results/` and the case-site chips |
 
 ## Running the pipeline
 
@@ -56,11 +59,17 @@ python src/cases/fetch_chips.py
 python src/cases/ts.py 2005 2012; python src/cases/ts.py 2013 2019; python src/cases/ts.py 2020 2025
 python src/s22_case_sites.py
 python src/s21_figures.py
+python src/checks/subcell_overlap.py <event catalogue (.gpkg)> checks
+python src/checks/subcell_ledger.py
+python src/checks/supporting_checks.py
+python src/checks/inventory_methods.py v2 checks/inventory_methods.json
 ```
 
 (Write `src/` as the path to this repository's `src` folder.) The random seeds are fixed, so with the inputs listed below the
 scripts reproduce the files in `results/`. The cell-level intermediate tables (several hundred MB) are not included; the
-pipeline regenerates them in `v1/` and `v2/` of the working directory.
+pipeline regenerates them in `v1/` and `v2/` of the working directory. The tables of `results/` are written to `v2/`, those of
+`results/checks/` to `checks/` and the figures to `figures/` of the working directory; the 6 m sub-cell table of
+`subcell_overlap.py` (`checks/subcell_patterns.npz`) is an intermediate file and is not included either.
 
 | Script | Step |
 |---|---|
@@ -73,7 +82,10 @@ pipeline regenerates them in `v1/` and `v2/` of the working directory.
 | `s08_ledger.py` | Relative canopy height, pre-failure relative biomass, recovery rates, annual ledger 2004–2025, block bootstrap with conversion-factor uncertainty, twelve alternative settings, projection after 2025 |
 | `s09_tables.py` | Supporting tables and statistics (recovery bins, scar-size gradient, annual-map persistence, GEDI checks) |
 | `s14_nfi3_check.py` | Independent check of pre-failure stocking with the third-inventory photo points |
-| `s22_case_sites.py`, `s21_figures.py` | Figures and case-site statistics |
+| `s22_case_sites.py`, `s21_figures.py` | Figures and case-site statistics; `figcheck.py` checks every figure for text size and for overlaps of text, legends and data marks |
+| `checks/subcell_overlap.py`, `checks/subcell_ledger.py` | Catalogue polygons kept on the 6 m sub-grid (union over years, repeat failures) and the ledger recomputed with the failure history of every sub-cell |
+| `checks/supporting_checks.py` | Quantities quoted in the paper that the tables of `s09_tables.py` do not hold (provenance of the pre-failure cells, loss on mapped forest stands, sample ranges) |
+| `checks/inventory_methods.py` | Annual losses against the background level and margin of the natural-disturbance example in the 2019 Refinement to the 2006 IPCC Guidelines, and a 20-year linear recovery against the ledger's re-accumulation |
 
 ## Input data
 
@@ -99,8 +111,9 @@ Grid: TWD97 / TM2 zone 121 (EPSG:3826), 30 m, upper-left corner (151050, 2798910
 ## Citation
 
 Hsu, Y.-C. (2026). taiwan-landslide-carbon-ledger: national annual ledger of forest living-biomass carbon lost to and
-re-accumulated after landslides in Taiwan, 2004–2025 (code, derived tables and figures), version 1.0.0. Zenodo.
-https://doi.org/10.5281/zenodo.24350620 (all versions: https://doi.org/10.5281/zenodo.24350619). See also `CITATION.cff`.
+re-accumulated after landslides in Taiwan, 2004–2025 (code, derived tables and figures), version 1.1.0. Zenodo.
+https://doi.org/10.5281/zenodo.24350619 (this DOI resolves to the latest version; the Zenodo record lists the DOI of each
+version, version 1.0.0 being https://doi.org/10.5281/zenodo.24350620). See also `CITATION.cff` and `CHANGELOG.md`.
 
 ## Licence
 

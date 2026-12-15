@@ -1,17 +1,17 @@
 cff-version: 1.2.0
 message: "If you use this code or data, please cite the Zenodo record of this repository."
 title: "taiwan-landslide-carbon-ledger: national annual ledger of forest living-biomass carbon lost to and re-accumulated after landslides in Taiwan, 2004–2025"
-version: 1.0.0
-date-released: 2026-11-19
+version: 1.1.0
+date-released: 2026-12-16
 license: MIT
 doi: 10.5281/zenodo.24350619
 identifiers:
   - type: doi
+    value: 10.5281/zenodo.24350619
+    description: "All versions (concept DOI; resolves to the latest version)"
+  - type: doi
     value: 10.5281/zenodo.24350620
     description: "Version 1.0.0"
-  - type: doi
-    value: 10.5281/zenodo.24350619
-    description: "All versions (concept DOI)"
 repository-code: "https://github.com/GeoAI-Sustainability-Lab/taiwan-landslide-carbon-ledger"
 authors:
   - family-names: Hsu

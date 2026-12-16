@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.1 — 2026-12-16 (documentation added after the release)
+
+- README and CITATION.cff: Zenodo DOI of v1.2.1 (10.5281/zenodo.25286536).
+
 ## v1.2.1 — 2026-12-16
 
 Figures only: the code of the analysis, the results and the tables are those of v1.2.0.

@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.2.1 — 2026-12-16
+
+Figures only: the code of the analysis, the results and the tables are those of v1.2.0.
+
+- `src/s21_figures.py`: Fig. 1a frames only the window of the case site of Fig. 7 (Fig. 4 carries its own coordinates); Fig. 2
+  is re-drawn with boxes of one size and short noun labels (the symbols in the boxes are defined in the figure legend of the
+  paper). The other figures that the script writes are pixel-identical to v1.2.0.
+- `figures/`: `Fig1_maps_area` and `Fig2_workflow_schematic` (PNG and PDF); `layout_check_main.json`.
+
 ## v1.2.0 — 2026-12-16 (documentation added after the release)
 
 - README and CITATION.cff: Zenodo DOI of v1.2.0 (10.5281/zenodo.25273067).

@@ -59,8 +59,8 @@ for j, (colm, cmap, lab, vmin, vmax) in enumerate([('ha', 'Greys', 'Catalogued l
     cax = fig.add_axes([x0m / FW, YCB / FH, WM / FW, HCB / FH]); cb = fig.colorbar(sc, cax=cax, orientation='horizontal'); cb.set_label(lab, fontsize=FS); cb.outline.set_linewidth(0.5)
     fig.text((0.06 if j == 0 else x0m - 0.02) / FW, (YM0 + HM + 0.03) / FH, 'ab'[j], fontsize=10, fontweight='bold', va='bottom', ha='left')
     x0s = 120.03; y0s = 25.18; ln = 100 / (111.32 * np.cos(np.radians(22))); ax.plot([x0s, x0s + ln], [y0s, y0s], color=INK, lw=1.2, zorder=6); ax.text(x0s + ln / 2, y0s + 0.05, '100 km', ha='center', fontsize=FS, zorder=6)
-    if j == 0:   # windows of the two case sites (Figs 4 and 7)
-        for (r0_, r1_, c0_, c1_), lab_ in (((3650, 3900, 5380, 5640), 'Fig. 4'), ((7500, 7800, 2300, 2700), 'Fig. 7')):
+    if j == 0:   # window of the case site of Fig. 7 (Fig. 4 carries its own coordinates)
+        for (r0_, r1_, c0_, c1_), lab_ in (((7500, 7800, 2300, 2700), 'Fig. 7'),):
             xs_ = 151050.0 + np.array([c0_, c1_, c1_, c0_, c0_]) * 30; ys_ = 2798910.0 - np.array([r0_, r0_, r1_, r1_, r0_]) * 30; lo_, la_ = TOWGS.transform(xs_, ys_)
             ax.plot(lo_, la_, color=INK, lw=0.9, zorder=7, path_effects=[pe.Stroke(linewidth=2.0, foreground='white'), pe.Normal()])
             if lab_ == 'Fig. 4': ax.text(lo_.max() + 0.09, la_.mean() - 0.02, lab_, ha='left', va='center', fontsize=FS, zorder=7)      # in the sea east of the window
@@ -77,48 +77,44 @@ ax.legend(title='Tree cover in 2000', ncol=5, loc='upper center', bbox_to_anchor
 fig.text(0.06 / FW, (YC0 + HC + 0.03) / FH, 'c', fontsize=10, fontweight='bold', va='bottom', ha='left')
 save(fig, 'Fig1_maps_area')
 
-# ---------------- Fig. 2: workflow (schematic; nouns only; box size = role; colours = data origin) ----------------
+# ---------------- Fig. 2: workflow (schematic; one box size for every box, noun labels; colours = data origin) ----------------
 YB = -1.8; FH2 = 4.35 * (79.5 - YB) / 73.0                                       # extra strip below the diagram for the legend
 W2 = FWD - 0.10; fig, ax = plt.subplots(figsize=(W2, FH2)); fig.subplots_adjust(0, 0, 1, 1); ax.set_xlim(-0.5, 127.5); ax.set_ylim(YB, 79.5); ax.axis('off')
 C_IN, C_NIR, C_CHK, C_DER = '#E4E4E4', '#F7D3BA', '#ECECCF', '#FFFFFF'
 E_CHK, E_NIR = '#7A7A14', '#D55E00'
-def box(xc, yc, w, h, txt, fc, lw=0.7, ec=INK, ls='-'):
-    ax.add_patch(FancyBboxPatch((xc - w / 2, yc - h / 2), w, h, boxstyle='round,pad=0.15,rounding_size=0.9', fc=fc, ec=ec, lw=lw, ls=ls, zorder=3))
+W, H = 23.5, 8.6                                                                # every box has the same size; the ledger, the main output, has the heavier outline
+def box(xc, yc, txt, fc, lw=0.7, ec=INK, ls='-'):
+    ax.add_patch(FancyBboxPatch((xc - W / 2, yc - H / 2), W, H, boxstyle='round,pad=0.15,rounding_size=0.9', fc=fc, ec=ec, lw=lw, ls=ls, zorder=3))
     ax.text(xc, yc, txt, ha='center', va='center', fontsize=FS, linespacing=1.3, zorder=4)
-def oarr(pts, dashed=False, hops=(), r=1.25):
-    """Orthogonal connector through the corner points pts, arrow head at the last point; a small semicircle (hop) lifts the line over each crossing."""
-    ry = r * (W2 / 128.0) / (FH2 / (79.5 - YB))
-    v = [pts[0]]
-    for (x0, y0), (x1, y1) in zip(pts[:-1], pts[1:]):
-        if y0 == y1:
-            for xc, yc in sorted([h for h in hops if abs(h[1] - y0) < 1e-9 and min(x0, x1) < h[0] < max(x0, x1)], key=lambda h: h[0], reverse=x1 < x0):
-                sgn = 1 if x1 > x0 else -1
-                th = np.linspace(np.pi, 0, 17) if sgn > 0 else np.linspace(0, np.pi, 17)
-                v += [(xc - sgn * r, y0)] + [(xc + r * np.cos(t), y0 + ry * np.sin(t)) for t in th] + [(xc + sgn * r, y0)]
-        v.append((x1, y1))
-    ax.add_patch(FancyArrowPatch(path=MPath(v), arrowstyle='-|>', mutation_scale=7.5, lw=0.75 if not dashed else 0.9, color=INK if not dashed else E_CHK,
+def oarr(pts, dashed=False):
+    """Orthogonal connector through the corner points pts, arrow head at the last point."""
+    ax.add_patch(FancyArrowPatch(path=MPath(pts), arrowstyle='-|>', mutation_scale=7.5, lw=0.75 if not dashed else 0.9, color=INK if not dashed else E_CHK,
                                  linestyle=(0, (3.2, 2.2)) if dashed else '-', joinstyle='miter', capstyle='butt', zorder=2))
-X = [12.5, 38, 63.5, 89, 115.5]; W, H = 23.5, 8.6; WC, HC2 = 22.0, 7.2; R1, R2, R3, R4, R5 = 73.5, 58.5, 45.5, 28.5, 13.5
-top = lambda y, h=H: y + h / 2; bot = lambda y, h=H: y - h / 2; DSH = (0, (3.2, 1.6))
-for x, t in zip(X[:4], ['Event-based landslide\ncatalogue 2004–2025', 'Forest inventory maps\nvolume, forest type', 'Tree cover 2000\nGlobal Forest Change', 'Canopy height CHMv2\nimages 2010–2019']):
-    box(x, R1, W, H, t, C_IN)
-GX0, GX1, GH = X[0] - W / 2, X[3] + W / 2, 9.6
-box((GX0 + GX1) / 2, R2, GX1 - GX0, GH, '30 m grid cells: landslide area A, failure date, stand stock S,\nforest type g, tree-cover class c, relative canopy height x', C_DER)
-for x in X[:4]: oarr([(x, bot(R1)), (x, R2 + GH / 2)])
-box(X[4], R2, WC, HC2, 'GEDI L4A footprints\n2019–2025', C_CHK, ec=E_CHK, lw=0.9, ls=DSH); oarr([(X[4] - WC / 2, R2 - 2.2), (GX1, R2 - 2.2)], dashed=True)
-box(X[2], R3, W, H, 'Pre-failure biomass\nratio ρ', C_DER); box(X[3], R3, W, H, 'Recovery rate k and\nbare-scar baseline x$_0$', C_DER)
-oarr([(X[2], R2 - GH / 2), (X[2], top(R3))]); oarr([(X[3], R2 - GH / 2), (X[3], top(R3))])
-LX0, LX1 = X[0] - W / 2, X[1] + W / 2; LH = 12.0; LXC = (LX0 + LX1) / 2; YCH = 37.6
-box(LXC, R4, LX1 - LX0, LH, 'Annual living-biomass ledger 2004–2025\nloss L · re-accumulation G\nunrecovered stock D', C_DER, lw=1.5)
-oarr([(LXC, R2 - GH / 2), (LXC, R4 + LH / 2)])
-oarr([(X[2] - W / 2, R3), (LX1 - 9.0, R3), (LX1 - 9.0, R4 + LH / 2)])
-oarr([(X[3] - 6.0, bot(R3)), (X[3] - 6.0, YCH), (LX1 - 3.0, YCH), (LX1 - 3.0, R4 + LH / 2)], hops=[(X[2], YCH)])
-box(X[2], R4, WC, HC2, 'Photo points, third\ninventory 1990–1994', C_CHK, ec=E_CHK, lw=0.9, ls=DSH); box(X[3], R4, WC, HC2, 'Annual landslide\nmaps 2017–2024', C_CHK, ec=E_CHK, lw=0.9, ls=DSH)
-oarr([(X[2], R4 + HC2 / 2), (X[2], bot(R3))], dashed=True); oarr([(X[3], R4 + HC2 / 2), (X[3], bot(R3))], dashed=True)
-box(X[0], R5, W, H, f"95% intervals and\n{len(S['variants']) - 1} alternative settings", C_DER); box(X[1], R5, W, H, 'National greenhouse\ngas inventory 2026', C_NIR, ec=E_NIR, lw=0.9); box(X[2], R5, W, H, 'Inventory comparison', C_DER)
-oarr([(X[0], R4 - LH / 2), (X[0], top(R5))])
-oarr([(LX1 - 3.0, R4 - LH / 2), (LX1 - 3.0, 20.4), (X[2] - 6.0, 20.4), (X[2] - 6.0, top(R5))])
-oarr([(X[1] - W / 2, R5), (X[0] + W / 2, R5)]); oarr([(X[1] + W / 2, R5), (X[2] - W / 2, R5)])
+def seg(pts):
+    """Connector without an arrow head (the lines that join the four inputs)."""
+    ax.add_line(Line2D([p[0] for p in pts], [p[1] for p in pts], color=INK, lw=0.75, solid_joinstyle='miter', solid_capstyle='butt', zorder=2))
+XC = 63.75; R1, R2, R3, R4, R5 = 73.5, 58.5, 43.5, 28.5, 13.5; DSH = (0, (3.2, 1.6))
+top = lambda y: y + H / 2; bot = lambda y: y - H / 2
+XI = [XC - 38.25, XC - 12.75, XC + 12.75, XC + 38.25]                          # the four inputs of the ledger (Table 1, superscript 1)
+for x, t in zip(XI, ['Landslide catalogue\n2004–2025', 'Forest inventory\nmaps', 'Tree cover 2000', 'Canopy height\nCHMv2']): box(x, R1, t, C_IN)
+YBUS = bot(R1) - 2.8
+for x in XI: seg([(x, bot(R1)), (x, YBUS)])
+seg([(XI[0], YBUS), (XI[3], YBUS)]); oarr([(XC, YBUS), (XC, top(R2))])
+box(XC, R2, '30 m grid cells\n$A$, $S$, $g$, $c$, $x$', C_DER)
+XG = XC + 38.25; box(XG, R2, 'GEDI L4A\nfootprints', C_CHK, ec=E_CHK, lw=0.9, ls=DSH); oarr([(XG - W / 2, R2), (XC + W / 2, R2)], dashed=True)
+XR, XK = XC - 16.0, XC + 16.0; YF = bot(R2) - 3.0; YM = bot(R3) - 3.2
+box(XR, R3, 'Pre-failure\nbiomass ratio $\\rho$', C_DER); box(XK, R3, 'Recovery rate $k$,\nbaseline $x_0$', C_DER)
+oarr([(XC - 8.75, bot(R2)), (XC - 8.75, YF), (XR, YF), (XR, top(R3))]); oarr([(XC + 8.75, bot(R2)), (XC + 8.75, YF), (XK, YF), (XK, top(R3))])
+XP, XA = XR - 31.0, XK + 31.0
+box(XP, R3, 'Third-inventory\nphoto points', C_CHK, ec=E_CHK, lw=0.9, ls=DSH); oarr([(XP + W / 2, R3), (XR - W / 2, R3)], dashed=True)
+box(XA, R3, 'Annual landslide\nmaps', C_CHK, ec=E_CHK, lw=0.9, ls=DSH); oarr([(XA - W / 2, R3), (XK + W / 2, R3)], dashed=True)
+box(XC, R4, 'Annual ledger\n$L$, $G$, $D$', C_DER, lw=1.5)
+oarr([(XC, bot(R2)), (XC, top(R4))])
+oarr([(XR, bot(R3)), (XR, YM), (XC - 6.75, YM), (XC - 6.75, top(R4))]); oarr([(XK, bot(R3)), (XK, YM), (XC + 6.75, YM), (XC + 6.75, top(R4))])
+XU, XQ = XC - 30.0, XC + 30.0; YO = bot(R4) - 3.6
+box(XU, R5, '95% intervals,\nalternative settings', C_DER); box(XC, R5, 'National\ninventory 2026', C_NIR, ec=E_NIR, lw=0.9); box(XQ, R5, 'Inventory\ncomparison', C_DER)
+oarr([(XC - 5.75, bot(R4)), (XC - 5.75, YO), (XU, YO), (XU, top(R5))]); oarr([(XC + 5.75, bot(R4)), (XC + 5.75, YO), (XQ, YO), (XQ, top(R5))])
+oarr([(XC - W / 2, R5), (XU + W / 2, R5)]); oarr([(XC + W / 2, R5), (XQ - W / 2, R5)])
 lg = [Patch(fc=C_IN, ec=INK, lw=0.7, label='Input data'), Patch(fc=C_NIR, ec=E_NIR, lw=0.9, label='National inventory data'), Patch(fc=C_CHK, ec=E_CHK, lw=0.9, ls=(0, (3.2, 1.6)), label='Independent data for checks'),
       Patch(fc=C_DER, ec=INK, lw=0.7, label='Derived quantity'), Patch(fc=C_DER, ec=INK, lw=1.5, label='Ledger, main output'),
       Line2D([], [], color=INK, lw=0.75, label='Calculation'), Line2D([], [], color=E_CHK, lw=0.9, ls=(0, (3.2, 2.2)), label='Independent check')]

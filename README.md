@@ -18,14 +18,15 @@ All values in Mt CO<sub>2</sub>; intervals are 95% block-bootstrap intervals (30
 |---|---|
 | Living-biomass loss 2004–2025 | 14.72 (12.88–16.80) |
 | Loss in 2009 (Typhoon Morakot year) | 8.27 (7.22–9.39), 56.2% of the total |
-| Share of the four largest loss years (2009, 2007, 2024, 2016) | 80.2% |
+| Share of the four largest loss years (2009, 2007, 2024, 2016) | 80.2% (80.1–80.3 over the bootstrap replicates; the four largest years of each alternative setting hold 80.1–82.8%, and they are the same four years in all settings but one) |
 | Re-accumulation on scars to 2025 | 3.97 (2.68–5.43), 27.0% of the loss |
 | Unrecovered stock at the end of 2025 | 10.75 (8.74–12.60) |
 | Pre-failure relative biomass of closed-canopy failing cells | 0.55–0.81 of the local reference forest |
 | Recovery rate of relative canopy height (% yr<sup>−1</sup>): broadleaf, conifer, mixed, bamboo | 0.78, 0.92, 1.15, 4.06 |
 | Disturbance loss in the national inventory 2004–2024 | 3.04; ledger loss over the same years 14.35 |
-| Twelve alternative settings | loss 11.7–22.8; re-accumulation 0.7–5.2 |
-| Loss in the five years above the natural-disturbance threshold (2006, 2007, 2009, 2016, 2024), counted above the background level; statistics of the example in the 2019 Refinement to the IPCC Guidelines (`results/checks/inventory_methods.json`) | 11.5, 78% of the total |
+| Nineteen alternative settings (stock and biomass, recovery rate, cells for parameter estimation, composition of the parameter samples) | loss 11.1–22.8; re-accumulation 0.7–5.2 |
+| Stand-average stock without the pre-failure adjustment, cells with tree cover 2000 ≥ 30% | 21.60, against 13.46 for the same cells in the central estimate (+60.4%) |
+| Loss in the five years above the natural-disturbance threshold (2006, 2007, 2009, 2016, 2024), counted above the background level; statistics of the example in the 2019 Refinement to the IPCC Guidelines (`results/checks/inventory_methods.json`) | 11.5, 78% of the total; 8.4 removed by 2025 under the 20-year linear recovery of the example (10.3 when the loss of all years is recovered in this way, against 3.97 in the ledger) |
 
 ## Repository layout
 
@@ -79,13 +80,13 @@ pipeline regenerates them in `v1/` and `v2/` of the working directory. The table
 | `s05_extend_cells.py` | Stand origin, Global Forest Change loss year, polygon size, interior index |
 | `s07_annual_state_raster.py`, `s07b_join_annual_state.py` | Official annual landslide maps 2017–2024 on the 30 m grid and in the cell table |
 | `s06_gedi_join.py` | GEDI L4A footprints with cell attributes, canopy height and landslide history |
-| `s08_ledger.py` | Relative canopy height, pre-failure relative biomass, recovery rates, annual ledger 2004–2025, block bootstrap with conversion-factor uncertainty, twelve alternative settings, projection after 2025 |
+| `s08_ledger.py` | Relative canopy height, pre-failure relative biomass, recovery rates, annual ledger 2004–2025, block bootstrap with conversion-factor uncertainty, nineteen alternative settings (the last seven vary the composition of the samples behind the parameters: year of failure of the cells, interval between the canopy-height image and the pre-event image, tree-cover class), shares of the years under each setting, projection after 2025 with intervals |
 | `s09_tables.py` | Supporting tables and statistics (recovery bins, scar-size gradient, annual-map persistence, GEDI checks) |
 | `s14_nfi3_check.py` | Independent check of pre-failure stocking with the third-inventory photo points |
 | `s22_case_sites.py`, `s21_figures.py` | Figures and case-site statistics; `figcheck.py` checks every figure for text size and for overlaps of text, legends and data marks |
 | `checks/subcell_overlap.py`, `checks/subcell_ledger.py` | Catalogue polygons kept on the 6 m sub-grid (union over years, repeat failures) and the ledger recomputed with the failure history of every sub-cell |
-| `checks/supporting_checks.py` | Quantities quoted in the paper that the tables of `s09_tables.py` do not hold (provenance of the pre-failure cells, loss on mapped forest stands, sample ranges) |
-| `checks/inventory_methods.py` | Annual losses against the background level and margin of the natural-disturbance example in the 2019 Refinement to the 2006 IPCC Guidelines, and a 20-year linear recovery against the ledger's re-accumulation |
+| `checks/supporting_checks.py` | Quantities quoted in the paper that the tables of `s09_tables.py` do not hold (provenance of the pre-failure cells and the interval between their canopy-height image and the pre-event image, loss on mapped forest stands, sample ranges, event areas at the tree-cover cut points, catalogue areas in the windows compared with the inventory) |
+| `checks/inventory_methods.py` | Annual losses against the background level and margin of the natural-disturbance example in the 2019 Refinement to the 2006 IPCC Guidelines, a 20-year linear recovery against the ledger's re-accumulation, and the same statistics for every bootstrap replicate |
 
 ## Input data
 
@@ -95,7 +96,7 @@ The pipeline reads openly available data. Paths are relative to `LRC_DATASET`.
 |---|---|---|
 | Event-based landslide catalogue 2004–2025 (polygons, event, pre- and post-event image dates) | `02_CURATED/Hazard_Events/Landslide_Taiwan/Phase19_Event_Catalog_2004_2025_20260825/geodata/phase19_event_catalog_candidates.gpkg` | Agency of Rural Development and Soil and Water Conservation (ARDSWC), https://tech.ardswc.gov.tw/Results/EventBasedLandslideInventory |
 | Forest-type map and stand-volume (carbon storage) map of the fourth national forest inventory, rasterised with `src/prep/` | `02_CURATED/Forestry_Reference/Taiwan_forest_type_map_30m_TWD97/forest_type_30m.npz`, `02_CURATED/Forestry_Reference/Taiwan_4th_NFI_volume_30m_TWD97/nfi4_volume_30m.npz` | Forestry and Nature Conservation Agency; https://data.gov.tw/dataset/57873 and https://data.moa.gov.tw/open_detail.aspx?id=J18; Open Government Data License, Taiwan, v1.0 |
-| CHMv2 10 m mean canopy height (tiles 1321230–1321233) and image-date polygons | `01_SOURCE/Terrain_Canopy/CHMv2_10m_mean*/mean/*.tif`, `01_SOURCE/Terrain_Canopy/CHMv2_Meta_WRI_2026/metadata/tile_observation_dates/` | Brandt et al. 2026, https://doi.org/10.48550/arXiv.2603.06382; AWS Open Data `dataforgood-fb-data`; CC BY 4.0 |
+| CHMv2 10 m mean canopy height (tiles 1321230–1321233) and image-date polygons | `01_SOURCE/Terrain_Canopy/CHMv2_10m_mean*/mean/*.tif`, `01_SOURCE/Terrain_Canopy/CHMv2_Meta_WRI_2026/metadata/tile_observation_dates/` | Brandt et al. 2026, https://doi.org/10.1038/s41597-026-07882-0; AWS Open Data `dataforgood-fb-data`; CC BY 4.0 |
 | Global Forest Change v1.13 (tree cover 2000, loss year) and SRTM elevation and slope on the 30 m grid | `01_SOURCE/Earth_Observation/Lab_platform_assets/hansen_gfc_2025_30m.tif`, `dem_terrain_30m.tif` | Hansen et al. 2013, https://doi.org/10.1126/science.1244693 (CC BY 4.0); SRTM, NASA/USGS (public domain) |
 | GEDI L4A footprint aboveground biomass density v2.1 | `01_SOURCE/Earth_Observation/GEDI_L4A_V2_1_SlideRule_Taiwan_20261111/derived/gedi_l4a_taiwan_shots.npz` | Dubayah et al. 2022, https://doi.org/10.3334/ORNLDAAC/2056, through SlideRule Earth (`src/prep/acquire_gedi_l4a_sliderule.py`) |
 | Taiwan landslide inventory, annual layers 2017–2024 | input of `s07_annual_state_raster.py` | ARDSWC, https://tech.ardswc.gov.tw/Results/TaiwanLandslideInventory |
@@ -111,9 +112,10 @@ Grid: TWD97 / TM2 zone 121 (EPSG:3826), 30 m, upper-left corner (151050, 2798910
 ## Citation
 
 Hsu, Y.-C. (2026). taiwan-landslide-carbon-ledger: national annual ledger of forest living-biomass carbon lost to and
-re-accumulated after landslides in Taiwan, 2004–2025 (code, derived tables and figures), version 1.1.0. Zenodo.
-https://doi.org/10.5281/zenodo.25247550 (version 1.0.0: https://doi.org/10.5281/zenodo.24350620; all versions, resolving to
-the latest: https://doi.org/10.5281/zenodo.24350619). See also `CITATION.cff` and `CHANGELOG.md`.
+re-accumulated after landslides in Taiwan, 2004–2025 (code, derived tables and figures), version 1.2.0. Zenodo.
+https://doi.org/10.5281/zenodo.24350619 (all versions, resolving to the latest; version 1.1.0:
+https://doi.org/10.5281/zenodo.25247550; version 1.0.0: https://doi.org/10.5281/zenodo.24350620). See also `CITATION.cff` and
+`CHANGELOG.md`.
 
 ## Licence
 

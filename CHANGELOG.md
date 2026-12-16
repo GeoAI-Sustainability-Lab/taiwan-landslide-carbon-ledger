@@ -1,5 +1,44 @@
 # Changelog
 
+## v1.2.0 — 2026-12-16
+
+The annual ledger is unchanged from v1.1.0: `ledger_annual.csv`, `ledger_breakdown.csv`, `ledger_by_first_failure_year.csv`
+and `map_loss_0p05deg.csv` are identical, as is the per-cell ledger that `s08_ledger.py` writes to the run folder
+(`cells_ledger.parquet`); every entry that `ledger_summary.json`, `parameters.json` and `bootstrap.npz` held in v1.1.0 has the
+same value, and the three files gain the entries listed below.
+
+- `src/s08_ledger.py`
+  - Seven further alternative settings on the composition of the samples behind the parameters (settings 13–19 of the paper):
+    pre-failure relative biomass from cells first failing 2011–2023 or 2024–2025, and from canopy-height images taken up to or
+    more than 5 yr before the pre-event image; recovery rate from cells failing in 2009 or in the other years; recovery rate
+    estimated within each tree-cover class.
+  - `ledger_summary.json`: for every setting the share of 2009 and of the four largest years; bootstrap intervals of these
+    shares; the central loss and re-accumulation on cells with tree cover 2000 >= 30 % and below (`central_by_tc30`), for the
+    comparison with the stand-average setting on the same cells; the loss of the cohort first failing in 2009 by year of loss;
+    the loss by scar-size class when each event is classed by the largest polygon of its own catalogue year; intervals of the
+    forward run after 2025 (`projection_deficit_ci`).
+  - `bootstrap.npz`: unrecovered stock in 2040, 2050 and 2075 and the year of halving for every replicate.
+  - `parameters.json`: `k_specs/*/TREE3`, the pooled recovery rate of the three tree groups for every regression setting
+    (`ALL` pools the four groups, including bamboo on scars of every size).
+- `src/s09_tables.py`
+  - `support_stats.json`: the recovery statistics of the bamboo group are taken on the cells of the rate regression (scars
+    < 30 ha), as in `recovery_bins.csv`; `rate_sample` describes the cells of the rate regression (154 607 cells; share that
+    failed in 2009); the GEDI entry gains the number of scar footprints on slopes < 10° and the canopy height at scar footprints
+    where the height image postdates the post-event image of the last failure.
+  - `gedi_scar_agbd_by_age_slope.csv`: two columns added (`chm_post`, `n_chm_post`); the height in column `chm` of the classes
+    up to 10 yr after failure is mostly from images taken before the failure and should not be read as post-failure height.
+- `src/s14_nfi3_check.py`: `nfi3_check.csv` gains the groups first failing 2011–2023 and 2024–2025 (four rows; the ten rows of
+  v1.1.0 are unchanged).
+- `src/checks/supporting_checks.py`: event areas at the cut points of the tree-cover classes (the classes include their upper
+  bound, so the closed-canopy classes are > 75 %), catalogue areas for 2010–2024 and 2009–2024, and the interval between the
+  canopy-height image and the pre-event image of the first failure with the pre-failure relative biomass by interval class.
+- `src/checks/inventory_methods.py`: removals under the 20-year linear recovery of the example for the amount above the
+  background level and for the whole loss of the natural-disturbance years, the statistics for every bootstrap replicate, the
+  2009 cohort by year of loss, and the stand-average comparison on the same cells.
+- `src/s21_figures.py`, `src/s22_case_sites.py`: Fig. 8 with the nineteen settings, Fig. 2 with their number, Fig. 4f with the
+  axis label "Living-biomass loss"; the other figures are unchanged.
+- README: source of the CHMv2 product updated to the journal article (Brandt et al. 2026, Scientific Data 13:1613).
+
 ## v1.1.0 — 2026-12-16 (documentation added after the release)
 
 - README and CITATION.cff: Zenodo DOI of v1.1.0 (10.5281/zenodo.25247550).

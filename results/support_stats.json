@@ -55,21 +55,43 @@
    "years_to_reference": 80.20643966668132
   },
   "BB": {
-   "h_lt2yr": 4.36555290222168,
-   "h_8_12": 3.6336045265197754,
-   "x_8_12": 0.3986980617046356,
-   "lt2m_8_12": 0.3926829268292683,
-   "n_8_12": 1640,
-   "age_8_12": 8.780527453631844,
+   "h_lt2yr": 1.9313130378723145,
+   "h_8_12": 3.6578874588012695,
+   "x_8_12": 0.40128037333488464,
+   "lt2m_8_12": 0.3888888888888889,
+   "n_8_12": 1620,
+   "age_8_12": 8.76905594848786,
    "h_pre_tc75": 7.816556930541992,
    "x_pre_tc75": 0.7641057372093201,
    "href_pre": 10.429215431213379,
    "n_pre_tc75": 1063,
-   "rec_frac_8_12": 0.45598530769348145,
+   "rec_frac_8_12": 0.45982980728149414,
    "years_to_pre_tc75_90": 17.564674317410027,
    "years_to_pre_tc90": 14.605387494989719,
    "years_to_reference": 22.366649649376114
   }
+ },
+ "rate_sample": {
+  "n": 154607,
+  "n_by_group": {
+   "BL": 126312,
+   "CF": 13037,
+   "MX": 9225,
+   "BB": 6033
+  },
+  "n_candidates": 156619,
+  "age_min": 0.1266255989048659,
+  "age_max": 15.400410677617856,
+  "age_median": 9.418548939082712,
+  "share_2009": 0.8373812311214887,
+  "share_2009_by_group": {
+   "BL": 0.850805940844892,
+   "CF": 0.7729539004372171,
+   "MX": 0.7325745257452575,
+   "BB": 0.8557931377424167
+  },
+  "share_2009_trees_ge100ha": 0.9814185361432133,
+  "n_trees_ge100ha": 8826
  },
  "lt2m_8_12_all": 0.7124913384441096,
  "n_forest_origin_post": 156619,
@@ -219,7 +241,43 @@
   "pre_agbd": 199.46510314941406,
   "pre_chm": 8.05077838897705,
   "t_min": 2019.3002918607492,
-  "t_max": 2025.4951758699929
+  "t_max": 2025.4951758699929,
+  "scar_lt10deg": 297,
+  "scar_chm_post_by_age": {
+   "(0, 2]": {
+    "n": 400,
+    "chm_post": null,
+    "n_chm_post": 8
+   },
+   "(2, 5]": {
+    "n": 879,
+    "chm_post": 1.3742574453353882,
+    "n_chm_post": 505
+   },
+   "(5, 10]": {
+    "n": 2130,
+    "chm_post": 1.3974061012268066,
+    "n_chm_post": 1722
+   },
+   "(10, 13]": {
+    "n": 7998,
+    "chm_post": 1.503372311592102,
+    "n_chm_post": 7994
+   },
+   "(13, 16]": {
+    "n": 5507,
+    "chm_post": 1.7023851871490479,
+    "n_chm_post": 5506
+   },
+   "(16, 22]": {
+    "n": 590,
+    "chm_post": 2.0510356426239014,
+    "n_chm_post": 590
+   }
+  },
+  "scar_chm_post_10_16": 1.5845401287078857,
+  "scar_n_chm_post_10_16": 13500,
+  "scar_n_10_16": 13505
  },
  "catalogue": {
   "polygons": 43778,
@@ -243,7 +301,14 @@
   "parameters from cells with landslide fraction >= 0.95": 3.953134203683702,
   "parameters from scar interiors (3x3 mean fraction >= 0.8)": 4.18442242338488,
   "recovery parameters including cells with repeated failures": 3.897217618113805,
-  "quadratic biomass-height scaling": 3.146532194872079
+  "quadratic biomass-height scaling": 3.146532194872079,
+  "rho from cells first failing 2011-2023": 3.1445004048238494,
+  "rho from cells first failing 2024-2025": 4.084542960452297,
+  "rho from images up to 5 yr before the pre-event image": 2.9487486382529915,
+  "rho from images more than 5 yr before the pre-event image": 4.120723461140875,
+  "recovery rate from cells failing in 2009": 3.842389472170638,
+  "recovery rate from cells failing in other years": 3.8690331263337994,
+  "recovery rate by tree-cover class": 3.847007288631386
  },
  "carbon_2009_TgC": 2.256628752230273,
  "volume_equiv_2009_Mm3": 4.383555445559454,

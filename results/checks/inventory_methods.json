@@ -58,7 +58,9 @@
     "loss": 1.2554513762688484,
     "above_background": 1.109603461471273
    }
-  }
+  },
+  "removals_X20_above_background": 8.425353289981894,
+  "removals_X20_loss_of_those_years": 8.884774221594258
  },
  "population_sd": {
   "background_level": 0.14584791479757542,
@@ -113,7 +115,9 @@
     "loss": 1.2554513762688484,
     "above_background": 1.109603461471273
    }
-  }
+  },
+  "removals_X20_above_background": 8.425353289981894,
+  "removals_X20_loss_of_those_years": 8.884774221594258
  },
  "linear_recovery": {
   "X_years": 20,
@@ -125,7 +129,10 @@
    "ledger_gain": 2.1804402717322335,
    "ledger_share": 0.2687037962347385,
    "linear_share_X20": 0.8,
-   "linear_gain_X20": 6.491728966351961
+   "linear_gain_X20": 6.491728966351961,
+   "loss_in_2009": 7.866792523393835,
+   "loss_later_years": 0.2478686845461162,
+   "linear_share_X20_by_loss_year": 0.7851752720834174
   },
   "X_matching_ledger": 52.02447327964026,
   "check_at_X": 3.9693771295313134,
@@ -136,6 +143,33 @@
   "loss_2009_full_stand_stock": 12.216726437555936,
   "ratio_to_central": 1.4668965719683096,
   "inventory_disturbance_2004_2024": 3.0424,
-  "ledger_loss_2004_2024": 14.352351252952538
+  "ledger_loss_2004_2024": 14.352351252952538,
+  "central_loss_same_cells": 13.461410921540793,
+  "ratio_to_central_same_cells": 1.6044122894579145,
+  "central_loss_tc_lt30": 1.261953716896461,
+  "central_gain_tc_lt30": 0.96555853032978,
+  "gain_share_tc_lt30": 0.2432519004420698
+ },
+ "bootstrap": {
+  "draws": 300,
+  "exceedance_counts": {
+   "2006": 170,
+   "2007": 300,
+   "2009": 300,
+   "2016": 300,
+   "2024": 300
+  },
+  "natural_disturbance_years_per_draw": {
+   "4": 130,
+   "5": 170
+  },
+  "X_matching_ledger_ci": [
+   39.08289962326547,
+   74.42009237864039
+  ],
+  "ratio_linear_to_ledger_ci": [
+   1.9510068121933193,
+   3.714997802918634
+  ]
  }
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.2.0 — 2026-12-16 (documentation added after the release)
+
+- README and CITATION.cff: Zenodo DOI of v1.2.0 (10.5281/zenodo.25273067).
+
 ## v1.2.0 — 2026-12-16
 
 The annual ledger is unchanged from v1.1.0: `ledger_annual.csv`, `ledger_breakdown.csv`, `ledger_by_first_failure_year.csv`

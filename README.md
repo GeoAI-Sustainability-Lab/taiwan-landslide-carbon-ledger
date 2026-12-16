@@ -113,9 +113,9 @@ Grid: TWD97 / TM2 zone 121 (EPSG:3826), 30 m, upper-left corner (151050, 2798910
 
 Hsu, Y.-C. (2026). taiwan-landslide-carbon-ledger: national annual ledger of forest living-biomass carbon lost to and
 re-accumulated after landslides in Taiwan, 2004–2025 (code, derived tables and figures), version 1.2.0. Zenodo.
-https://doi.org/10.5281/zenodo.24350619 (all versions, resolving to the latest; version 1.1.0:
-https://doi.org/10.5281/zenodo.25247550; version 1.0.0: https://doi.org/10.5281/zenodo.24350620). See also `CITATION.cff` and
-`CHANGELOG.md`.
+https://doi.org/10.5281/zenodo.25273067 (version 1.1.0: https://doi.org/10.5281/zenodo.25247550; version 1.0.0:
+https://doi.org/10.5281/zenodo.24350620; all versions, resolving to the latest: https://doi.org/10.5281/zenodo.24350619). See also
+`CITATION.cff` and `CHANGELOG.md`.
 
 ## Licence
 

@@ -8,10 +8,13 @@
    level is the disaggregated emission. Applied here to the annual living-biomass loss of the ledger, 2004-2025. The box does
    not say whether the sample or the population standard deviation is meant; both are reported.
 2. Removals that the same example would disaggregate on the disturbed land: the immediate emission F spread evenly over a
-   recovery period of X years (F / X per year, starting the year after the disturbance), with X = 20 yr as in the box, compared
-   with the re-accumulation of the ledger; and the uniform X that reproduces the ledger's re-accumulation to 2025.
+   recovery period of X years (F / X per year, starting the year after the disturbance), with X = 20 yr as in the box. In the
+   box F is the disaggregated natural-disturbance emission (the amount above the background level); the removals are given
+   here for that amount, for the whole loss of the natural-disturbance years and for the loss of all years, the last one being
+   comparable with the re-accumulation of the ledger; and the uniform X that reproduces the ledger's re-accumulation to 2025.
+3. The same statistics for each bootstrap draw of the ledger (how often a year exceeds the threshold; interval of X).
 
-Inputs: ledger_annual.csv, ledger_summary.json. Usage (from the working directory): python src/checks/inventory_methods.py v2 checks/inventory_methods.json"""
+Inputs: ledger_annual.csv, ledger_summary.json, bootstrap.npz. Usage (from the working directory): python src/checks/inventory_methods.py v2 checks/inventory_methods.json"""
 import json, sys
 import numpy as np, pandas as pd
 
@@ -39,6 +42,8 @@ for ddof, name in ((1, 'sample_sd'), (0, 'population_sd')):
                  'amount_above_background': float(exc.sum()), 'share_of_total_loss': float(exc.sum() / L.sum()),
                  'remaining_component': float(L.sum() - exc.sum()),
                  'by_year': {int(y): {'loss': float(v), 'above_background': float(v - m)} for y, v in zip(yrs[nd], L[nd])}}
+    OUT[name]['removals_X20_above_background'] = float(sum((v - m) * min(1.0, (END - y) / 20) for y, v in zip(yrs[nd], L[nd])))
+    OUT[name]['removals_X20_loss_of_those_years'] = float(sum(v * min(1.0, (END - y) / 20) for y, v in zip(yrs[nd], L[nd])))
 
 
 def linear_removals(F, X):
@@ -63,5 +68,31 @@ OUT['stand_average'] = {'loss_full_stand_stock': S['variants']['unadjusted stand
                         'loss_2009_full_stand_stock': S['variants']['unadjusted stand stock (tree cover 2000 >= 30%)']['loss_2009'],
                         'ratio_to_central': S['variants']['unadjusted stand stock (tree cover 2000 >= 30%)']['loss_total'] / S['loss_total'],
                         'inventory_disturbance_2004_2024': S['nir_dist_2004_2024'], 'ledger_loss_2004_2024': S['loss_2004_2024']}
+# cohort first failing in 2009: its losses include later repeat failures, so the linear share is taken by year of loss
+cy = {int(k): v for k, v in S['cohort_2009_loss_by_year'].items()}; tot = sum(cy.values())
+OUT['linear_recovery']['cohort_2009'].update({'loss_in_2009': cy[2009], 'loss_later_years': tot - cy[2009], 'linear_share_X20_by_loss_year': sum(v * min(1.0, (END - y) / X) for y, v in cy.items()) / tot})
+# the statistics on each bootstrap draw
+B = np.load(D + '/bootstrap.npz'); bl, bg = B['loss'], B['gain']; cnt = {int(y): 0 for y in yrs}; nper = {}; xs = []; rt = []
+def x_match(Ld, Gd):
+    lo, hi = 1.0, 2000.0
+    for _ in range(200):
+        mid = 0.5 * (lo + hi)
+        if sum(f * min(1.0, (END - y) / mid) for y, f in zip(yrs, Ld)) > Gd: lo = mid
+        else: hi = mid
+    return 0.5 * (lo + hi)
+for Ld, Gd in zip(bl, bg):
+    keep = np.ones(len(Ld), bool)
+    while True:
+        m, s = Ld[keep].mean(), Ld[keep].std(ddof=1); out = keep & (Ld > m + 2 * s)
+        if not out.any(): break
+        keep &= ~out
+    nd = Ld > m + 2 * s; nper[int(nd.sum())] = nper.get(int(nd.sum()), 0) + 1
+    for y in yrs[nd]: cnt[int(y)] += 1
+    xs.append(x_match(Ld, Gd.sum())); rt.append(sum(f * min(1.0, (END - y) / X) for y, f in zip(yrs, Ld)) / Gd.sum())
+OUT['bootstrap'] = {'draws': int(len(bl)), 'exceedance_counts': {y: c for y, c in cnt.items() if c}, 'natural_disturbance_years_per_draw': nper,
+                    'X_matching_ledger_ci': [float(v) for v in np.percentile(xs, [2.5, 97.5])], 'ratio_linear_to_ledger_ci': [float(v) for v in np.percentile(rt, [2.5, 97.5])]}
+c30 = S['central_by_tc30']
+OUT['stand_average'].update({'central_loss_same_cells': c30['loss_ge30'], 'ratio_to_central_same_cells': OUT['stand_average']['loss_full_stand_stock'] / c30['loss_ge30'], 'central_loss_tc_lt30': c30['loss_lt30'], 'central_gain_tc_lt30': c30['gain_lt30'],
+                             'gain_share_tc_lt30': c30['gain_lt30'] / S['gain_total']})
 json.dump(OUT, open(OUTF, 'w'), indent=1)
 print(json.dumps(OUT, indent=1))

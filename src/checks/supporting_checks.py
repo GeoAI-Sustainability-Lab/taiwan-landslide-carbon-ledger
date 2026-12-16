@@ -32,6 +32,25 @@ CY = pd.read_parquet('v1/cell_year_events.parquet'); g = CY.groupby('cell').frac
 mx = g.max(); sm = g.sum().clip(upper=1.0); ny = g.size()
 OUT['area'] = {'sum_years_ha': float(CY.frac.sum() * 0.09), 'max_ha': float(mx.sum() * 0.09), 'capped_sum_ha': float(sm.sum() * 0.09), 'diff_ha': float((sm - mx).sum() * 0.09), 'diff_pct': float((sm - mx).sum() / mx.sum()),
                'cells': int(len(mx)), 'cells_2plus': int((ny >= 2).sum()), 'cells_2plus_with_diff': int(((sm - mx) > 1e-6).sum()), 'area_in_repeat_cells_max_ha': float(mx[ny >= 2].sum() * 0.09)}
+# ---- cut points of the 2000 tree-cover classes (upper bounds inclusive: 0-25, 26-50, 51-75, 76-90, 91-100 %) and event areas at the cut points
+tc = A.set_index('cell').tc2000.fillna(0).reindex(CY.cell.values).values; ha = CY.frac.values * 0.09; yr = CY.year.values
+OUT['tree_cover'] = {'integer_percent': bool((A.tc2000.dropna() % 1 == 0).all()), 'area_gt75_ha': float(ha[tc > 75].sum()), 'area_ge75_ha': float(ha[tc >= 75].sum()), 'area_le25_ha': float(ha[tc <= 25].sum()), 'area_lt25_ha': float(ha[tc < 25].sum()),
+                     'area_ge30_ha': float(ha[tc >= 30].sum()), 'area_lt30_ha': float(ha[tc < 30].sum())}
+# ---- catalogue areas in the windows compared with the forest-cover area deducted by the national inventory from 2010 onwards
+w = lambda a, b, m=True: float(ha[(yr >= a) & (yr <= b) & m].sum())
+OUT['windows'] = {'area_2009_2024_ha': w(2009, 2024), 'area_2009_2024_gt75_ha': w(2009, 2024, tc > 75), 'area_2010_2024_ha': w(2010, 2024), 'area_2010_2024_gt75_ha': w(2010, 2024, tc > 75), 'area_2009_ha': w(2009, 2009), 'area_2009_gt75_ha': w(2009, 2009, tc > 75)}
+# ---- interval between the canopy-height image and the pre-event image of the first failure, and what the image shows by interval class
+P = json.load(open(D + '/parameters.json')); gap = pre.t_first_before - pre.t_chm; x0m = pre.tg.map(P['x0']); rho_i = ((pre.xr - x0m) / (1 - x0m)).clip(lower=0)
+qa = pre.assign(gap=gap, rho_i=rho_i); qa = qa[qa.tcb >= 3]; qa = qa.assign(gb=pd.cut(qa.gap, [0, 2, 5, 8, 11, 16]))      # the cells of Table S3 (tree cover > 75%, four groups)
+q = qa[qa.tg != 'BB']                                                                                                      # the three tree groups
+OUT['pre_interval'] = {'median_yr': float(gap.median()), 'share_gt5yr': float((gap > 5).mean()), 'min_yr': float(gap.min()), 'max_yr': float(gap.max()), 'image_year_min': int(np.floor(pre.t_chm.min())), 'image_year_max': int(np.floor(pre.t_chm.max())),
+                       'n_le5yr': int((gap <= 5).sum()), 'n_gt5yr': int((gap > 5).sum()), 'share_failing_2011_2023_in_le5yr': float((pre[gap <= 5]['first'] <= 2023).mean()), 'share_failing_2024_2025_in_gt5yr': float((pre[gap > 5]['first'] >= 2024).mean()),
+                       'gt75_by_class': {str(k): {'n': int(len(d)), 'rho': float(d.rho_i.mean()), 'chm': float(d.chm.mean()), 'href': float(d.href.mean()), 'share_lt2m': float((d.chm < 2).mean())} for k, d in qa.groupby('gb', observed=True)},
+                       'gt75_n': int(len(qa)), 'gt75_n_in_classes': int(qa.gb.notna().sum()),
+                       'trees_gt75_by_class': {str(k): {'n': int(len(d)), 'rho': float(d.rho_i.mean()), 'chm': float(d.chm.mean()), 'href': float(d.href.mean()), 'share_lt2m': float((d.chm < 2).mean())} for k, d in q.groupby('gb', observed=True)},
+                       'trees_gt75_le5yr': {'n': int((q.gap <= 5).sum()), 'rho': float(q[q.gap <= 5].rho_i.mean()), 'share_lt2m': float((q[q.gap <= 5].chm < 2).mean())},
+                       'trees_gt75_gt5yr': {'n': int((q.gap > 5).sum()), 'rho': float(q[q.gap > 5].rho_i.mean()), 'share_lt2m': float((q[q.gap > 5].chm < 2).mean())},
+                       'trees_gt75_by_cohort_and_interval': {f'{c} {i}': {'n': int(len(d)), 'rho': float(d.rho_i.mean())} for (c, i), d in q.assign(c=np.where(q['first'] >= 2024, '2024-2025', '2011-2023'), i=np.where(q.gap > 5, '>5 yr', '<=5 yr')).groupby(['c', 'i'])}}
 # ---- GEDI: broadleaf reference footprints with a canopy height of exactly 0 m, and the lowest height bin with and without them
 G = pd.read_parquet(D + '/gedi_l4a_joined.parquet'); G['tg'] = G.type.map(TG); G['sb'] = np.digitize(G.slope.fillna(0), [10, 20, 30, 40])
 bl = G[G.tg.notna() & ~G.ls5 & G.chm.notna()]; bl = bl[bl.tg == 'BL']

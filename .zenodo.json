@@ -1,7 +1,7 @@
 {
   "title": "taiwan-landslide-carbon-ledger: national annual ledger of forest living-biomass carbon lost to and re-accumulated after landslides in Taiwan, 2004–2025 (code, derived tables and figures)",
   "upload_type": "software",
-  "description": "Code, derived tables and figures for a national annual ledger of forest living-biomass carbon removed by catalogued landslides in Taiwan and re-accumulated on the scars, 2004–2025, compared with the disturbance-loss term of the national greenhouse gas inventory. The ledger applies the IPCC gain-loss method on a 30 m grid: the event-based landslide catalogue gives the activity data; the stand stock of the fourth national forest inventory, scaled by the pre-failure relative biomass of the failing cells (estimated from image-dated canopy heights of the CHMv2 product), gives the stock lost; and the recovery of canopy height on the scars gives the re-accumulation. Independent checks use the third-inventory photo points, the official annual landslide maps 2017–2024 and GEDI L4A footprints. Includes the data-preparation scripts, the analysis pipeline, checks behind individual statements of the paper, the results tables with bootstrap replicates and the figures. Version 1.1.0 leaves the annual ledger unchanged and revises three supporting tables, the figures and the documentation (CHANGELOG.md).",
+  "description": "Code, derived tables and figures for a national annual ledger of forest living-biomass carbon removed by catalogued landslides in Taiwan and re-accumulated on the scars, 2004–2025, compared with the disturbance-loss term of the national greenhouse gas inventory. The ledger applies the IPCC gain-loss method on a 30 m grid: the event-based landslide catalogue gives the activity data; the stand stock of the fourth national forest inventory, scaled by the pre-failure relative biomass of the failing cells (estimated from image-dated canopy heights of the CHMv2 product), gives the stock lost; and the recovery of canopy height on the scars gives the re-accumulation. Independent checks use the third-inventory photo points, the official annual landslide maps 2017–2024 and GEDI L4A footprints. Includes the data-preparation scripts, the analysis pipeline, checks behind individual statements of the paper, the results tables with bootstrap replicates and the figures. Version 1.2.0 leaves the annual ledger unchanged and adds seven alternative settings on the composition of the parameter samples, bootstrap intervals of the year shares and of the forward run, and further checks (CHANGELOG.md).",
   "creators": [
     {
       "name": "Hsu, Yu-Chun",
@@ -9,7 +9,7 @@
       "orcid": "0000-0002-6616-6906"
     }
   ],
-  "version": "1.1.0",
+  "version": "1.2.0",
   "license": "MIT",
   "keywords": [
     "landslide",

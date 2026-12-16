@@ -211,11 +211,11 @@ ax.bar(XM, [B['chm_by_tcb'][k][1] for k in kk], [0.88 * (EDG[k + 1] - EDG[k]) fo
 ax.axhline(B['ref_chm'], color=REF, lw=1.2, zorder=4)
 for i, k in enumerate(kk): ax.text(XM[i], 0.3, nfmt(B['chm_by_tcb'][k][0]), ha='center', color='white', rotation=90, va='bottom')._overlay = True
 ax.set_xlim(0, 100); ax.set_xticks([0, 25, 50, 75, 100]); ax.set_xticks([90], minor=True); ax.set_xlabel('Tree cover in 2000 (%)'); ax.set_ylabel('Mean canopy height (m)'); ax.set_ylim(0, 17); hgrid(ax); fpanel(fig, LX[1], Y2 + CH + 0.04, 'e', FW, FH)
-# f: stock removed, stand average versus pre-failure stature
+# f: living-biomass loss, stand average versus pre-failure stature
 x0, w = cx(2); ax = fig.add_axes([x0 / FW, Y2 / FH, w / FW, CH / FH]); vals = [B['stock_stand_kt'], B['stock_adj_kt']]
 ax.bar([0], vals[:1], 0.55, color='white', edgecolor=C24, linewidth=0.8, hatch='////', zorder=3); ax.bar([1], vals[1:], 0.55, color=C24, edgecolor=C24, linewidth=0.8, zorder=3)
 for i, v in enumerate(vals): ax.text(i, v + 3, f'{v:.1f}', ha='center')
-ax.set_xticks([0, 1]); ax.set_xticklabels(['Stand-average\nstock', 'Pre-failure\nstature']); ax.set_ylabel('Stock removed (kt CO$_2$)'); ax.set_ylim(0, 175); hgrid(ax); fpanel(fig, LX[2], Y2 + CH + 0.04, 'f', FW, FH)
+ax.set_xticks([0, 1]); ax.set_xticklabels(['Stand-average\nstock', 'Pre-failure\nstature']); ax.set_ylabel('Living-biomass loss (kt CO$_2$)'); ax.set_ylim(0, 175); hgrid(ax); fpanel(fig, LX[2], Y2 + CH + 0.04, 'f', FW, FH)
 fig.legend(handles=[Line2D([], [], color=C24, lw=1.5, label=f'2024 catalogue cells, n = {nfmt(len(pre))}'), Line2D([], [], color=REF, lw=1.5, label=f'Never-catalogued forest, n = {nfmt(len(ref))}'),
                     Line2D([], [], color=MUTE, lw=0.8, ls='--', label='Group mean')], loc='lower center', ncol=3, bbox_to_anchor=(0.5, 0.0), handlelength=2.2, columnspacing=1.8, frameon=False)
 ISS['Fig4_case_hualien'] = check(fig, 'Fig4_case_hualien')

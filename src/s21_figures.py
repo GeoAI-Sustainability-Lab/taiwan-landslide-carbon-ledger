@@ -115,7 +115,7 @@ oarr([(X[2] - W / 2, R3), (LX1 - 9.0, R3), (LX1 - 9.0, R4 + LH / 2)])
 oarr([(X[3] - 6.0, bot(R3)), (X[3] - 6.0, YCH), (LX1 - 3.0, YCH), (LX1 - 3.0, R4 + LH / 2)], hops=[(X[2], YCH)])
 box(X[2], R4, WC, HC2, 'Photo points, third\ninventory 1990–1994', C_CHK, ec=E_CHK, lw=0.9, ls=DSH); box(X[3], R4, WC, HC2, 'Annual landslide\nmaps 2017–2024', C_CHK, ec=E_CHK, lw=0.9, ls=DSH)
 oarr([(X[2], R4 + HC2 / 2), (X[2], bot(R3))], dashed=True); oarr([(X[3], R4 + HC2 / 2), (X[3], bot(R3))], dashed=True)
-box(X[0], R5, W, H, '95% intervals and\n12 alternative settings', C_DER); box(X[1], R5, W, H, 'National greenhouse\ngas inventory 2026', C_NIR, ec=E_NIR, lw=0.9); box(X[2], R5, W, H, 'Inventory comparison', C_DER)
+box(X[0], R5, W, H, f"95% intervals and\n{len(S['variants']) - 1} alternative settings", C_DER); box(X[1], R5, W, H, 'National greenhouse\ngas inventory 2026', C_NIR, ec=E_NIR, lw=0.9); box(X[2], R5, W, H, 'Inventory comparison', C_DER)
 oarr([(X[0], R4 - LH / 2), (X[0], top(R5))])
 oarr([(LX1 - 3.0, R4 - LH / 2), (LX1 - 3.0, 20.4), (X[2] - 6.0, 20.4), (X[2] - 6.0, top(R5))])
 oarr([(X[1] - W / 2, R5), (X[0] + W / 2, R5)]); oarr([(X[1] + W / 2, R5), (X[2] - W / 2, R5)])
@@ -203,7 +203,15 @@ ROWS = [('item', 'central', 'Central estimate'),
         ('head', None, 'Cells for parameter estimation'),
         ('item', 'parameters from cells with landslide fraction >= 0.5', '(10) Fraction ≥ 0.5'),
         ('item', 'parameters from cells with landslide fraction >= 0.95', '(11) Fraction ≥ 0.95'),
-        ('item', 'parameters from scar interiors (3x3 mean fraction >= 0.8)', '(12) Scar interiors')]
+        ('item', 'parameters from scar interiors (3x3 mean fraction >= 0.8)', '(12) Scar interiors'),
+        ('head', None, 'Composition of the samples'),
+        ('item', 'rho from cells first failing 2011-2023', '(13) $\\rho$: failures 2011–2023'),
+        ('item', 'rho from cells first failing 2024-2025', '(14) $\\rho$: failures 2024–2025'),
+        ('item', 'rho from images up to 5 yr before the pre-event image', '(15) $\\rho$: image ≤ 5 yr before'),
+        ('item', 'rho from images more than 5 yr before the pre-event image', '(16) $\\rho$: image > 5 yr before'),
+        ('item', 'recovery rate from cells failing in 2009', '(17) Rate: failures of 2009'),
+        ('item', 'recovery rate from cells failing in other years', '(18) Rate: other failure years'),
+        ('item', 'recovery rate by tree-cover class', '(19) Rate by tree-cover class')]
 NR = len(ROWS); RH = 0.215; TOPM, BOTM = 0.10, 0.64; FH8 = TOPM + NR * RH + BOTM; FW8 = FWD
 XL0, XP0, GP, RM = 0.04, 1.92, 0.20, 0.08; WP = (FW8 - XP0 - RM - 2 * GP) / 3
 fig = plt.figure(figsize=(FW8, FH8)); axs = []

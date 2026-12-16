@@ -68,6 +68,11 @@ for sub, lab in ((S, 'all tree cover'), (S[S.tcb >= 3], 'tree cover 2000 >=75%')
         if len(d) >= 30: rows.append(dict(subset=lab, cohort=c, **stats(d)))
     d = sub[sub['first'] >= 2011]
     rows.append(dict(subset=lab, cohort='2011–2025', **stats(d)))
+# failure-year groups that match the sample-composition settings of the ledger (13) and (14); a separate random sequence, so the rows above are unchanged
+rng = np.random.default_rng(20261216)
+for sub, lab in ((S, 'all tree cover'), (S[S.tcb >= 3], 'tree cover 2000 >=75%')):
+    for c, lo, hi in (('2011–2023', 2011, 2023), ('2024–2025', 2024, 2025)):
+        rows.append(dict(subset=lab, cohort=c, **stats(sub[(sub['first'] >= lo) & (sub['first'] <= hi)])))
 out = pd.DataFrame(rows); out.to_csv(D + '/nfi3_check.csv', index=False)
 
 # rho used by the ledger for the same cohorts (cell-level assigned pre-failure relative biomass, tree-cover >=75%)

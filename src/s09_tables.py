@@ -20,10 +20,13 @@ T3 = F[F.tg != 'BB']
 rs = T3.assign(szl=T3.sz6).groupby(['szl', 'ab'], observed=True).agg(age=('age', 'mean'), x=('xr', 'mean'), n=('xr', 'size')).reset_index(); rs['ab'] = rs.ab.astype(str); rs.to_csv(D + '/recovery_bins_by_size.csv', index=False)
 st = {}
 for g in GS:
-    d = F[F.tg == g]; y = d[d.age < 2]; o = d[(d.age >= 8) & (d.age < 12)]; q = pre[(pre.tg == g) & (pre.tcb >= 3)]
+    d = Fb[Fb.tg == g]; y = d[d.age < 2]; o = d[(d.age >= 8) & (d.age < 12)]; q = pre[(pre.tg == g) & (pre.tcb >= 3)]      # Fb: the cells of the rate regression (bamboo on scars < 30 ha), as in Table S4
     st[g] = {'h_lt2yr': float(y.chm.mean()), 'h_8_12': float(o.chm.mean()), 'x_8_12': float(o.xr.mean()), 'lt2m_8_12': float((o.chm < 2).mean()), 'n_8_12': int(len(o)), 'age_8_12': float(o.age.mean()), 'h_pre_tc75': float(q.chm.mean()), 'x_pre_tc75': float(q.xr.mean()), 'href_pre': float(q.href.mean()), 'n_pre_tc75': int(len(q)),
              'rec_frac_8_12': float((o.xr.mean() - P['x0'][g]) / (q.xr.mean() - P['x0'][g])), 'years_to_pre_tc75_90': float((1 - P['x0'][g]) * P['rho'][g][3] / P['k'][g]), 'years_to_pre_tc90': float((1 - P['x0'][g]) * P['rho'][g][4] / P['k'][g]), 'years_to_reference': float((1 - P['x0'][g]) / P['k'][g])}
-OUT['recovery_stats'] = st; OUT['lt2m_8_12_all'] = float((F[(F.age >= 8) & (F.age < 12)].chm < 2).mean()); OUT['n_forest_origin_post'] = int(len(F)); OUT['n_post_single'] = int(len(post)); OUT['n_pre'] = int(len(pre))
+OUT['recovery_stats'] = st; OUT['rate_sample'] = {'n': int(len(Fb)), 'n_by_group': {g: int((Fb.tg == g).sum()) for g in GS}, 'n_candidates': int(len(F)), 'age_min': float(Fb.age.min()), 'age_max': float(Fb.age.max()), 'age_median': float(Fb.age.median()),
+                                                 'share_2009': float((Fb['last'] == 2009).mean()), 'share_2009_by_group': {g: float((Fb[Fb.tg == g]['last'] == 2009).mean()) for g in GS},
+                                                 'share_2009_trees_ge100ha': float((Fb[(Fb.tg != 'BB') & (Fb.sz6 == 5)]['last'] == 2009).mean()), 'n_trees_ge100ha': int(((Fb.tg != 'BB') & (Fb.sz6 == 5)).sum())}
+OUT['lt2m_8_12_all'] = float((F[(F.age >= 8) & (F.age < 12)].chm < 2).mean()); OUT['n_forest_origin_post'] = int(len(F)); OUT['n_post_single'] = int(len(post)); OUT['n_pre'] = int(len(pre))
 OUT['ref_height_by_image_year'] = R.groupby('iy').chm.mean().round(2).to_dict(); OUT['chm_year_share'] = (core.iy.value_counts(normalize=True).sort_index().round(4)).to_dict(); OUT['t_chm_median'] = float(core.t_chm.median())
 # pre-failure relative biomass by year of first failure (closed-canopy cells, all tree types pooled and broadleaf)
 x0m = pre.tg.map(P['x0']); pre = pre.assign(rho=((pre.xr - x0m) / (1 - x0m)).clip(lower=0))
@@ -89,11 +92,16 @@ bl = Rg[Rg.tg == 'BL'].assign(hb=pd.cut(Rg[Rg.tg == 'BL'].chm, HB, include_lowes
 gt = bl.groupby(['hb', 'sb'], observed=True).agg(agbd=('agbd', 'mean'), h=('chm', 'mean'), n=('agbd', 'size')).reset_index(); gt['hb'] = gt.hb.astype(str); gt.to_csv(D + '/gedi_agbd_by_height_slope_BL.csv', index=False)
 g0 = bl[bl.sb == 0]; lin = np.polyfit(g0.chm, g0.agbd, 1); bm = g0.groupby('hb', observed=True).agg(h=('chm', 'mean'), a=('agbd', 'mean')); lb = np.polyfit(bm.h, bm.a, 1)
 Sg = G[(G.a >= 0.8) & (G.a3 >= 0.5) & G.chm.notna()]; pg = Sg[(Sg.n_before > 0) & (Sg.n_amb == 0) & (Sg.n_after.fillna(0) == 0)].copy(); pg['age'] = pg.t - pg.t_last; pg['s3'] = np.digitize(pg.slope.fillna(0), [20, 30])
-gs = pg.assign(ab=pd.cut(pg.age, [0, 2, 5, 10, 13, 16, 22])).groupby(['ab', 's3'], observed=True).agg(agbd=('agbd', 'mean'), chm=('chm', 'mean'), n=('agbd', 'size')).reset_index(); gs['ab'] = gs.ab.astype(str); gs.to_csv(D + '/gedi_scar_agbd_by_age_slope.csv', index=False)
+pg = pg.merge(L[['cell', 't_last_after']], on='cell', how='left'); pg['chm_post'] = pg.chm.where(pg.t_chm > pg.t_last_after)      # height at the footprint only where its image postdates the post-event image of the last failure
+gs = pg.assign(ab=pd.cut(pg.age, [0, 2, 5, 10, 13, 16, 22])).groupby(['ab', 's3'], observed=True).agg(agbd=('agbd', 'mean'), chm=('chm', 'mean'), n=('agbd', 'size'), chm_post=('chm_post', 'mean'), n_chm_post=('chm_post', 'count')).reset_index(); gs['ab'] = gs.ab.astype(str); gs.to_csv(D + '/gedi_scar_agbd_by_age_slope.csv', index=False)
 prg = Sg[(Sg.n_before == 0) & (Sg.n_amb == 0) & (Sg.n_after > 0)]
 OUT['gedi'] = {'shots': int(len(G)), 'ref_shots': int(len(Rg)), 'ref_BL': int(len(bl)), 'scar_post': int(len(pg)), 'scar_pre': int(len(prg)), 'lin_slope_lt10deg': [float(lin[0]), float(lin[1])], 'lin_binned_lt10deg': [float(lb[0]), float(lb[1])], 'r_lt10': float(np.corrcoef(g0.chm, g0.agbd)[0, 1]), 'n_lt10': int(len(g0)),
                'agbd_h0_2_by_slope': bl[bl.chm <= 2].groupby('sb').agbd.mean().round(1).tolist(), 'agbd_h12_15_by_slope': bl[(bl.chm > 12) & (bl.chm <= 15)].groupby('sb').agbd.mean().round(1).tolist(), 'scar_slope_median': float(pg.slope.median()), 'scar_lt20_share': float((pg.slope < 20).mean()),
                'scar_agbd_lt2yr': float(pg[pg.age < 2].agbd.mean()), 'scar_agbd_10_16': float(pg[(pg.age >= 10) & (pg.age < 16)].agbd.mean()), 'scar_chm_10_16': float(pg[(pg.age >= 10) & (pg.age < 16)].chm.mean()), 'pre_agbd': float(prg.agbd.mean()), 'pre_chm': float(prg.chm.mean()), 't_min': float(G.t.min()), 't_max': float(G.t.max())}
+ga = pg.assign(ab=pd.cut(pg.age, [0, 2, 5, 10, 13, 16, 22])).groupby('ab', observed=True).agg(n=('agbd', 'size'), chm_post=('chm_post', 'mean'), n_chm_post=('chm_post', 'count'))
+o16 = pg[(pg.age >= 10) & (pg.age < 16)]
+OUT['gedi'].update({'scar_lt10deg': int((pg.slope < 10).sum()), 'scar_chm_post_by_age': {str(k): {'n': int(r.n), 'chm_post': (float(r.chm_post) if r.n_chm_post >= 30 else None), 'n_chm_post': int(r.n_chm_post)} for k, r in ga.iterrows()},
+                    'scar_chm_post_10_16': float(o16.chm_post.mean()), 'scar_n_chm_post_10_16': int(o16.chm_post.notna().sum()), 'scar_n_10_16': int(len(o16))})
 # --- catalogue summary and unit conversions
 from config import WORK
 rec = pd.read_csv(WORK + '/q01/q01_records.csv')

@@ -63,7 +63,7 @@ hasg = L.tg.notna().values; gi = np.array([GS.index(g) if isinstance(g, str) els
 area = L.a.values * 0.09
 pos = pd.Series(np.arange(len(L)), index=L.cell.values); CY['i'] = pos.reindex(CY.cell.values).values; CY['p'] = (CY.frac.values / L.a.values[CY.i.values]).clip(0, 1)
 years = np.arange(2004, 2026); evy = {y: (d.i.values, d.p.values) for y, d in CY.groupby('year')}
-def run(S, rate, detail=False):
+def run(S, rate, detail=False, state=False):
     f = np.ones(len(L)); touched = np.zeros(len(L), bool); loss = np.zeros(22); gain = np.zeros(22); out = {}
     if detail: lc = np.zeros((22, len(L)), np.float32) if False else None; lossc = np.zeros(len(L)); gainc = np.zeros(len(L)); lossy = {}
     for kk, y in enumerate(years):
@@ -76,6 +76,7 @@ def run(S, rate, detail=False):
             f[i] = f[i] * (1 - p); touched[i] = True
     deficit = ((1 - f) * S * area)[touched].sum()
     if detail: return loss / 1e6, gain / 1e6, deficit / 1e6, lossc, gainc, lossy, f
+    if state: return loss / 1e6, gain / 1e6, deficit / 1e6, f, touched
     return loss / 1e6, gain / 1e6, deficit / 1e6
 def build(x0_, k_, rho_, rho_early=None, conv=None, Sb=S_base, kcell=None, x0cell=None):
     rc = np.where(hasg, rho_[gi, ci], 0.0)
@@ -86,23 +87,38 @@ def build(x0_, k_, rho_, rho_early=None, conv=None, Sb=S_base, kcell=None, x0cel
     return S, rate
 S_c, rate_c = build(x0, k, rho)
 loss_c, gain_c, def_c, lossc, gainc, lossy, f_end = run(S_c, rate_c, detail=True)
+YP = (2040, 2050, 2075)
+def forward(f, touched, S, rate, d0):
+    """unrecovered stock t years after 2025 without new failures and with constant recovery rates (closed form of the yearly forward run):
+    values in the years YP and the first year in which it is at most half of the 2025 value d0"""
+    w = (S * area)[touched]; r = rate[touched]; u = 1 - f[touched]
+    dft = lambda t: float((np.clip(u - r * t, 0, None) * w).sum() / 1e6)
+    lo, hi = 0, 1
+    while dft(hi) > d0 / 2 and hi < 4096: lo, hi = hi, hi * 2
+    while hi - lo > 1:
+        mid = (lo + hi) // 2
+        if dft(mid) <= d0 / 2: hi = mid
+        else: lo = mid
+    return [dft(y - 2025) for y in YP], 2025 + hi
 # ---- bootstrap: 10 km blocks (stature, baseline, recovery) x conversion-factor uncertainty
 pb = {b: d for b, d in post.groupby('blk')}; qb = {b: d for b, d in pre.groupby('blk')}; blocks = np.array(sorted(set(pb) | set(qb)))
-bl, bg, bd, bx0, bk, brho = [], [], [], [], [], []
+bl, bg, bd, bx0, bk, brho, bproj, bhalf = [], [], [], [], [], [], [], []
 for it in range(NB):
     bs = rng.choice(blocks, len(blocks)); po = pd.concat([pb[b] for b in bs if b in pb]); pr = pd.concat([qb[b] for b in bs if b in qb])
     x0b, kb, rb = params(po, pr); conv = np.array([1 + rng.normal(0, U95[g] / 1.96) for g in GS]); conv[3] = conv[0]
-    S, rt = build(x0b, kb, rb, conv=conv); l, g, d = run(S, rt); bl.append(l); bg.append(g); bd.append(d); bx0.append(x0b); bk.append(kb); brho.append(rb)
-bl = np.array(bl); bg = np.array(bg); bd = np.array(bd); bx0 = np.array(bx0); bk = np.array(bk); brho = np.array(brho)
+    S, rt = build(x0b, kb, rb, conv=conv); l, g, d, fb_, tb_ = run(S, rt, state=True); bl.append(l); bg.append(g); bd.append(d); bx0.append(x0b); bk.append(kb); brho.append(rb)
+    pj_, hy_ = forward(fb_, tb_, S, rt, d); bproj.append(pj_); bhalf.append(hy_)
+bl = np.array(bl); bg = np.array(bg); bd = np.array(bd); bx0 = np.array(bx0); bk = np.array(bk); brho = np.array(brho); bproj = np.array(bproj); bhalf = np.array(bhalf)
 ci95 = lambda v, ax=0: np.percentile(v, [2.5, 97.5], axis=ax)
 # ---- structural variants (central parameters unless stated)
 F = post[post.tcb >= 3]
 kspec = {}
 for nm, keys in [('elev', ['eb']), ('elev+size', ['eb', 'sz6']), ('elev+image year', ['eb', 'iy']), ('elev+image year+size', ['eb', 'iy', 'sz6']), ('elev+failure year', ['eb', 'last']), ('elev+failure year+size', ['eb', 'last', 'sz6']), ('elev+block+size', ['eb', 'blk', 'sz6'])]:
-    kspec[nm] = {g: fe(F[F.tg == g], keys) for g in GS[:3]}; kspec[nm]['ALL'] = fe(F, keys + ['tg'])
+    kspec[nm] = {g: fe(F[F.tg == g], keys) for g in GS[:3]}; kspec[nm]['ALL'] = fe(F, keys + ['tg']); kspec[nm]['TREE3'] = fe(F[F.tg != 'BB'], keys + ['tg'])      # ALL: four groups (bamboo of all scar sizes); TREE3: the three tree groups
 V = {}
+def shares(l): return {'share_2009': float(l[5] / l.sum()), 'top4_share': float(np.sort(l)[-4:].sum() / l.sum()), 'top4_years': sorted(int(y) for y in years[np.argsort(l)[-4:]])}
 def rec(name, S, rate):
-    l, g, d = run(S, rate); V[name] = {'loss_total': float(l.sum()), 'loss_2009': float(l[5]), 'gain_total': float(g.sum()), 'gain_2025': float(g[-1]), 'deficit_2025': float(d), 'offset_pct': float(100 * g.sum() / l.sum())}
+    l, g, d = run(S, rate); V[name] = {'loss_total': float(l.sum()), 'loss_2009': float(l[5]), 'gain_total': float(g.sum()), 'gain_2025': float(g[-1]), 'deficit_2025': float(d), 'offset_pct': float(100 * g.sum() / l.sum()), **shares(l)}
 rec('central', S_c, rate_c)
 Su = S_base * np.where(hasg & (L.tc2000.fillna(0).values >= 30), 1.0, 0.0); rec('unadjusted stand stock (tree cover 2000 >= 30%)', Su, np.where(Su > 0, k[gi] / (1 - x0[gi]), 0.0))
 rec('reference stature for failures up to 2010', *build(x0, k, rho, rho_early=rho_ref))
@@ -138,7 +154,21 @@ def run_b2():
         if y in evy:
             i, p = evy[y]; loss[kk] = (p * ph[i] ** 2 * S[i] * area[i]).sum(); ph[i] = np.sqrt(ph[i] ** 2 * (1 - p)); touched[i] = True
     d = ((1 - ph ** 2) * S * area)[touched].sum(); return loss / 1e6, gain / 1e6, d / 1e6
-l, g, d = run_b2(); V['quadratic biomass-height scaling'] = {'loss_total': float(l.sum()), 'loss_2009': float(l[5]), 'gain_total': float(g.sum()), 'gain_2025': float(g[-1]), 'deficit_2025': float(d), 'offset_pct': float(100 * g.sum() / l.sum())}
+l, g, d = run_b2(); V['quadratic biomass-height scaling'] = {'loss_total': float(l.sum()), 'loss_2009': float(l[5]), 'gain_total': float(g.sum()), 'gain_2025': float(g[-1]), 'deficit_2025': float(d), 'offset_pct': float(100 * g.sum() / l.sum()), **shares(l)}
+# composition of the samples behind the parameters (settings 13-19): year of failure of the cells, timing of the canopy-height image, tree-cover class
+gap = pre.t_first_before - pre.t_chm                                # years between the canopy-height image and the pre-event image of the first failure
+for nm, pr_ in [('rho from cells first failing 2011-2023', pre[pre['first'] <= 2023]), ('rho from cells first failing 2024-2025', pre[pre['first'] >= 2024]),
+                ('rho from images up to 5 yr before the pre-event image', pre[gap <= 5]), ('rho from images more than 5 yr before the pre-event image', pre[gap > 5])]:
+    a_, b_, c_ = params(post, pr_); rec(nm, *build(a_, b_, c_)); V[nm]['n_pre'] = int(len(pr_)); V[nm]['rho'] = {g: c_[j].tolist() for j, g in enumerate(GS)}
+for nm, po_ in [('recovery rate from cells failing in 2009', post[post['last'] == 2009]), ('recovery rate from cells failing in other years', post[post['last'] != 2009])]:
+    _, b_, _ = params(po_, pre); rec(nm, *build(x0, b_, rho)); V[nm]['k'] = dict(zip(GS, b_.tolist())); V[nm]['n_F'] = {g: int(((po_.tg == g) & (po_.tcb >= 3)).sum()) for g in GS}
+kc5 = np.zeros((4, 5)); nc5 = np.zeros((4, 5), int)                 # recovery rate by tree-cover class: same regression within each class; classes with < 500 cells keep the central rate of the group
+for j, g in enumerate(GS):
+    for c in range(5):
+        d_ = post[(post.tg == g) & (post.tcb == c)]
+        if g == 'BB': d_ = d_[d_.sz < 2]
+        nc5[j, c] = len(d_); kc5[j, c] = max(fe(d_, ['eb', 'sz6']), 0) if len(d_) >= 500 else k[j]
+rec('recovery rate by tree-cover class', *build(x0, k, rho, kcell=kc5[gi, ci])); V['recovery rate by tree-cover class'].update(k={g: kc5[j].tolist() for j, g in enumerate(GS)}, n={g: nc5[j].tolist() for j, g in enumerate(GS)})
 # forward run without new failures (constant recovery rates)
 fw = f_end.copy(); tch = (lossc > 0) | (f_end < 1); proj = {}
 for y in range(2026, 2126):
@@ -188,8 +218,26 @@ summ = {'loss_total': float(loss_c.sum()), 'loss_total_ci': ci95(bl.sum(1)).toli
         'loss_by_tc': B[B.dim == 'treecover2000'].groupby('class').loss_Mt.sum().to_dict(), 'area_by_tc': B[B.dim == 'treecover2000'].groupby('class').area_ha.sum().to_dict(),
         'blocks_with_loss': int((blkl > 0).sum()), 'top10pct_blocks_share': float(blkl.iloc[:max(1, int(0.1 * (blkl > 0).sum()))].sum() / blkl.sum()), 'top20_blocks_share': float(blkl.iloc[:20].sum() / blkl.sum()),
         'variants': V, 'projection_deficit': proj, 'nboot': NB, 'cohort_2009': coh.loc[2009].to_dict(), 'mean_stock_lost_t_per_ha_2009': float(loss_c[5] * 1e6 / T.area_ha[5])}
+# ---- additions of version 1.2.0 (the entries above are unchanged)
+tcv = L.tc2000.fillna(0).values; m30 = tcv >= 30
+summ['share_2009'] = float(loss_c[5] / loss_c.sum()); summ['share_2009_ci'] = ci95(bl[:, 5] / bl.sum(1)).tolist(); summ['top4_share_ci'] = ci95(np.sort(bl, 1)[:, -4:].sum(1) / bl.sum(1)).tolist()
+summ['top4_years_all_draws'] = bool(all(sorted(int(y) for y in years[np.argsort(r)[-4:]]) == sorted(summ['top_years'][:4]) for r in bl))
+summ['central_by_tc30'] = {'loss_ge30': float(lossc[m30].sum() / 1e6), 'loss_lt30': float(lossc[~m30].sum() / 1e6), 'gain_ge30': float(gainc[m30].sum() / 1e6), 'gain_lt30': float(gainc[~m30].sum() / 1e6),
+                           'area_ge30_ha': float(ar[tcv[ar.i.values] >= 30].ha.sum()), 'area_lt30_ha': float(ar[tcv[ar.i.values] < 30].ha.sum())}
+summ['cohort_2009_loss_by_year'] = {int(y): float(l_[first[i] == 2009].sum() / 1e6) for y, (i, l_) in lossy.items()}
+pjc, hyc = forward(f_end, tch, S_c, rate_c, def_c)
+summ['projection_closed_form'] = {**{int(y): v for y, v in zip(YP, pjc)}, 'half': int(hyc)}
+summ['projection_deficit_ci'] = {**{int(y): ci95(bproj[:, j]).tolist() for j, y in enumerate(YP)}, 'half': ci95(bhalf).tolist()}
+# loss by scar-size class when each event is classed by the largest polygon of its own catalogue year (the ledger and Table 4 class a cell by the largest polygon of any year)
+zq = np.load('q01/q01_record_cells.npz'); rq = pd.read_csv('q01/q01_records.csv', usecols=['fid', 'catalog_year', 'area_best_ha'])
+pe = pd.DataFrame({'fid': zq['fid'], 'cell': zq['cell'].astype(np.int64)}).merge(rq, on='fid').groupby(['cell', 'catalog_year']).area_best_ha.max()
+cellv = L.cell.values; se = {'loss': np.zeros(3), 'area': np.zeros(3)}; hay = {y: d.frac.values * 0.09 for y, d in CY.groupby('year')}      # event areas in the row order of evy[y]
+for y, (i, l_) in lossy.items():
+    ha_y = pe.reindex(pd.MultiIndex.from_arrays([cellv[i], np.full(len(i), y)])).values; q3 = np.digitize(np.nan_to_num(ha_y), [3, 30]); a_ev = hay[y]
+    for q in range(3): se['loss'][q] += l_[q3 == q].sum() / 1e6; se['area'][q] += a_ev[q3 == q].sum()
+summ['loss_by_size_event_year'] = dict(zip(['<3 ha', '3-30 ha', '>=30 ha'], se['loss'].tolist())); summ['area_by_size_event_year'] = dict(zip(['<3 ha', '3-30 ha', '>=30 ha'], se['area'].tolist()))
 json.dump(summ, open(D + '/ledger_summary.json', 'w'), indent=1, ensure_ascii=False)
-np.savez_compressed(D + '/bootstrap.npz', loss=bl, gain=bg, deficit=bd, x0=bx0, k=bk, rho=brho)
+np.savez_compressed(D + '/bootstrap.npz', loss=bl, gain=bg, deficit=bd, x0=bx0, k=bk, rho=brho, deficit_2040_2050_2075=bproj, half_year=bhalf)
 L[['cell', 'a', 'first', 'last', 'nyears', 'tg', 'tcb', 'eb', 'sz', 'S_pre', 'loss_t', 'lon', 'lat']].to_parquet(D + '/cells_ledger.parquet')
 pd.set_option('display.width', 250)
 print('x0', np.round(x0, 3), 'k', np.round(k, 4), 'k CI', np.round(ci95(bk).T, 4).tolist()); print('rho'); print(np.round(rho, 3)); print('rho_ref'); print(np.round(rho_ref, 3))
